@@ -1,7 +1,7 @@
 plugins {
 	kotlin("jvm") version "2.3.21"
 	kotlin("plugin.spring") version "2.3.21"
-	id("org.springframework.boot") version "4.1.1"
+	id("org.springframework.boot") version "4.1.3"
 	id("io.spring.dependency-management") version "1.1.7"
 	kotlin("plugin.jpa") version "2.3.21"
 }
@@ -9,11 +9,11 @@ plugins {
 group = "com.blustar"
 version = "0.0.1-SNAPSHOT"
 
-extra["jackson-2-bom.version"] = "2.22.3"
-extra["jackson-bom.version"] = "3.1.7"
-extra["logback.version"] = "1.6.5"
-extra["tomcat.version"] = "11.0.27"
-extra["postgresql.version"] = "42.7.14"
+extra["jackson-2-bom.version"] = "2.22.4"
+extra["jackson-bom.version"] = "3.1.8"
+extra["logback.version"] = "1.6.8"
+extra["tomcat.version"] = "11.0.29"
+extra["postgresql.version"] = "42.7.15"
 
 java {
 	toolchain {
@@ -37,12 +37,23 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
-	testImplementation("io.mockk:mockk:1.14.9")
+	testImplementation("io.mockk:mockk:1.14.12")
+	testImplementation("org.json:json:20260814")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
 	constraints {
 		testImplementation("org.ow2.asm:asm:9.11.1")
+		testImplementation("org.objenesis:objenesis:3.6") {
+			because("CVE-2026-116486")
+		}
 	}
+}
+
+configurations.testImplementation {
+	exclude(
+		group = "com.vaadin.external.google",
+		module = "android-json"
+	)
 }
 
 kotlin {
