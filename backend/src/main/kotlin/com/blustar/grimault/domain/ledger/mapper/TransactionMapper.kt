@@ -6,6 +6,7 @@ import com.blustar.grimault.domain.ledger.dto.*
 import com.blustar.grimault.domain.ledger.entity.*
 import com.blustar.grimault.domain.ledger.entity.TransactionType.*
 import java.math.BigDecimal
+import java.time.LocalDate
 
 object TransactionMapper {
 
@@ -76,12 +77,34 @@ object TransactionMapper {
             isWaste = (body as? SpendingRequest)?.isWaste ?: false,
         )
 
-        transaction.entries.addAll(
-            listOf(
-                pair.debit.toLedgerEntry(transaction, body.amount),
-                pair.credit.toLedgerEntry(transaction, body.amount.negate()),
-            )
+        transaction.entries.addAll(createEntries(transaction, pair, body.amount))
+
+        return transaction
+    }
+
+    fun toUpdateEntity(
+        transaction: Transaction,
+        date: LocalDate,
+        merchant: String?,
+        description: String,
+        paymentMethod: String?,
+        tags: String?,
+        isWaste: Boolean,
+        amount: BigDecimal,
+        pair: EntryPair?,
+    ): Transaction {
+        transaction.updateDetails(
+            transactionDate = date,
+            merchant = merchant,
+            description = description,
+            paymentMethod = paymentMethod,
+            tags = tags,
+            isWaste = isWaste,
         )
+
+        pair?.let {
+            transaction.replaceEntries(createEntries(transaction, it, amount))
+        }
 
         return transaction
     }
@@ -141,6 +164,15 @@ object TransactionMapper {
             isWaste = transaction.type == SPENDING && transaction.isWaste,
         )
     }
+
+    private fun createEntries(
+        transaction: Transaction,
+        pair: EntryPair,
+        amount: BigDecimal,
+    ): List<LedgerEntry> = listOf(
+        pair.debit.toLedgerEntry(transaction, amount),
+        pair.credit.toLedgerEntry(transaction, amount.negate()),
+    )
 
     private fun EntrySubject.toLedgerEntry(
         transaction: Transaction,

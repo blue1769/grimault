@@ -9,11 +9,14 @@ import com.blustar.grimault.domain.category.entity.CategoryType.EXPENSE
 import com.blustar.grimault.domain.category.entity.CategoryType.INCOME
 import com.blustar.grimault.domain.category.repository.CategoryItemRepository
 import com.blustar.grimault.domain.ledger.dto.*
+import com.blustar.grimault.domain.ledger.entity.EntryPair
+import com.blustar.grimault.domain.ledger.entity.EntrySubject
 import com.blustar.grimault.domain.ledger.entity.Transaction
+import com.blustar.grimault.domain.ledger.entity.TransactionType
+import com.blustar.grimault.domain.ledger.entity.TransactionType.*
 import com.blustar.grimault.domain.ledger.mapper.TransactionMapper
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
-import com.blustar.grimault.global.error.ErrorCode.INVALID_TRANSACTION_ACCOUNT
-import com.blustar.grimault.global.error.ErrorCode.INVALID_TRANSACTION_CATEGORY
+import com.blustar.grimault.global.error.ErrorCode.*
 import com.blustar.grimault.global.error.GrimaultException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
@@ -42,8 +45,41 @@ class TransactionService(
         )
     }
 
+    @Transactional
+    fun update(id: Long, body: UpdateTransactionRequest): TransactionResponse {
+        val current = transactionRepository.findByIdForUpdate(id)
+            ?: throw GrimaultException(
+                TRANSACTION_NOT_FOUND,
+                "Transaction not found: $id",
+            )
+
+        val type = current.type
+
+        if (type == OPENING_BALANCE) {
+            throw GrimaultException(OPENING_BALANCE_MODIFICATION_NOT_ALLOWED)
+        }
+
+        if (!hasOnlyAllowedFields(type, body)) {
+            throw GrimaultException(
+                TRANSACTION_UPDATE_FIELD_NOT_ALLOWED,
+                "Request contains fields not allowed for transaction type: $type",
+            )
+        }
+
+        val updated = when (type) {
+            SPENDING -> updateSpending(current, body)
+            INCOME_RECEIPT -> TODO()
+            TRANSFER -> TODO()
+            REFUND -> TODO()
+        }
+
+        return TransactionMapper.toResponse(updated)
+    }
+
     private fun createSpending(body: SpendingRequest): Transaction {
-        val account = retrieveValidAccount(body.accountId, body.date)
+        val account = retrieveValidAccount(body.accountId)
+            .also { validateOpeningDate(it, body.date) }
+
         val item = retrieveValidCategoryItem(body.categoryItemId)
 
         if (account.subtype !in setOf(BANK, CASH, PREPAID, CREDIT_CARD)) {
@@ -63,8 +99,91 @@ class TransactionService(
         return TransactionMapper.toEntity(body, account, item)
     }
 
+    private fun updateSpending(
+        currentTransaction: Transaction,
+        body: UpdateTransactionRequest,
+    ): Transaction {
+        val debit = currentTransaction.debit
+        val credit = currentTransaction.credit
+
+        val currentAmount = debit.amount
+        val currentAccount = requireNotNull(credit.account)
+        val currentItem = requireNotNull(debit.categoryItem)
+
+        val date = body.date.orElse(currentTransaction.transactionDate)
+        val amount = body.amount.orElse(currentAmount)
+
+        val isAccountChanged = body.accountId.isPresent &&
+                body.accountId.get() != currentAccount.id
+
+        val isCategoryChanged = body.categoryItemId.isPresent &&
+                body.categoryItemId.get() != currentItem.id
+
+        val isAmountChanged = currentAmount.compareTo(amount) != 0
+
+        val requiresEntryRebuild = isAmountChanged || isAccountChanged || isCategoryChanged
+
+        val account = if (isAccountChanged)
+            retrieveValidAccount(body.accountId.get())
+        else
+            currentAccount
+
+        val item = if (isCategoryChanged)
+            retrieveValidCategoryItem(body.categoryItemId.get())
+        else
+            currentItem
+
+        if (isAccountChanged || date != currentTransaction.transactionDate) {
+            validateOpeningDate(account, date)
+        }
+
+        if (body.merchant.isNull) {
+            throw GrimaultException(
+                INVALID_TRANSACTION_UPDATE,
+                "Merchant cannot be null for spending",
+            )
+        }
+
+        if (account.subtype !in setOf(BANK, CASH, PREPAID, CREDIT_CARD)) {
+            throw GrimaultException(
+                INVALID_TRANSACTION_ACCOUNT,
+                "Account subtype not allowed for spending: ${account.subtype}",
+            )
+        }
+
+        if (item.category.type != EXPENSE) {
+            throw GrimaultException(
+                INVALID_TRANSACTION_CATEGORY,
+                "Category type not allowed for spending: ${item.category.type}",
+            )
+        }
+
+        val pair = if (requiresEntryRebuild) {
+            EntryPair(
+                debit = EntrySubject.Categorical(item),
+                credit = EntrySubject.Financial(account),
+            )
+        } else {
+            null
+        }
+
+        return TransactionMapper.toUpdateEntity(
+            transaction = currentTransaction,
+            date = date,
+            merchant = body.merchant.orElse(currentTransaction.merchant),
+            description = body.description.orElse(currentTransaction.description),
+            paymentMethod = body.paymentMethod.orElse(currentTransaction.paymentMethod),
+            tags = body.tags.orElse(currentTransaction.tags),
+            isWaste = body.isWaste.orElse(currentTransaction.isWaste),
+            amount = amount,
+            pair = pair,
+        )
+    }
+
     private fun createIncomeReceipt(body: IncomeReceiptRequest): Transaction {
-        val account = retrieveValidAccount(body.accountId, body.date)
+        val account = retrieveValidAccount(body.accountId)
+            .also { validateOpeningDate(it, body.date) }
+
         val item = retrieveValidCategoryItem(body.categoryItemId)
 
         if (account.subtype !in setOf(BANK, CASH, PREPAID)) {
@@ -92,8 +211,11 @@ class TransactionService(
             )
         }
 
-        val source = retrieveValidAccount(body.sourceAccountId, body.date)
-        val target = retrieveValidAccount(body.targetAccountId, body.date)
+        val source = retrieveValidAccount(body.sourceAccountId)
+            .also { validateOpeningDate(it, body.date) }
+
+        val target = retrieveValidAccount(body.targetAccountId)
+            .also { validateOpeningDate(it, body.date) }
 
         val isValidCombination = when (source.type) {
             ASSET -> target.type in setOf(ASSET, LIABILITY)
@@ -112,7 +234,9 @@ class TransactionService(
     }
 
     private fun createRefund(body: RefundRequest): Transaction {
-        val account = retrieveValidAccount(body.accountId, body.date)
+        val account = retrieveValidAccount(body.accountId)
+            .also { validateOpeningDate(it, body.date) }
+
         val item = retrieveValidCategoryItem(body.categoryItemId)
 
         if (account.subtype !in setOf(BANK, CASH, PREPAID, CREDIT_CARD)) {
@@ -132,10 +256,54 @@ class TransactionService(
         return TransactionMapper.toEntity(body, account, item)
     }
 
-    private fun retrieveValidAccount(
-        accountId: Int,
-        transactionDate: LocalDate,
-    ): Account {
+    private fun hasOnlyAllowedFields(
+        type: TransactionType,
+        body: UpdateTransactionRequest,
+    ): Boolean {
+        when (type) {
+            SPENDING -> {
+                if (body.sourceAccountId.isPresent ||
+                    body.targetAccountId.isPresent
+                )
+                    return false
+            }
+
+            INCOME_RECEIPT -> {
+                if (body.sourceAccountId.isPresent ||
+                    body.targetAccountId.isPresent ||
+                    body.paymentMethod.isPresent ||
+                    body.isWaste.isPresent
+                )
+                    return false
+            }
+
+            TRANSFER -> {
+                if (body.accountId.isPresent ||
+                    body.categoryItemId.isPresent ||
+                    body.merchant.isPresent ||
+                    body.paymentMethod.isPresent ||
+                    body.isWaste.isPresent
+                )
+                    return false
+            }
+
+            REFUND -> {
+                if (body.sourceAccountId.isPresent ||
+                    body.targetAccountId.isPresent ||
+                    body.paymentMethod.isPresent ||
+                    body.isWaste.isPresent
+                ) {
+                    return false
+                }
+            }
+
+            OPENING_BALANCE -> return false
+        }
+
+        return true
+    }
+
+    private fun retrieveValidAccount(accountId: Int): Account {
         val account = accountRepository.findByIdOrNull(accountId)
             ?: throw GrimaultException(
                 INVALID_TRANSACTION_ACCOUNT,
@@ -149,14 +317,16 @@ class TransactionService(
             )
         }
 
+        return account
+    }
+
+    private fun validateOpeningDate(account: Account, transactionDate: LocalDate) {
         if (account.openingDate > transactionDate) {
             throw GrimaultException(
                 INVALID_TRANSACTION_ACCOUNT,
-                "Transaction date precedes account opening date: $accountId",
+                "Transaction date precedes account opening date: ${account.id}",
             )
         }
-
-        return account
     }
 
     private fun retrieveValidCategoryItem(categoryItemId: Int): CategoryItem {

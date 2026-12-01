@@ -70,4 +70,25 @@ class Transaction(
     var isWaste: Boolean = isWaste
         protected set
 
+    fun updateDetails(
+        transactionDate: LocalDate,
+        merchant: String?,
+        description: String,
+        paymentMethod: String?,
+        tags: String?,
+        isWaste: Boolean,
+    ) {
+        this.transactionDate = transactionDate
+        this.merchant = merchant
+        this.description = description
+        this.paymentMethod = paymentMethod
+        this.tags = tags
+        this.isWaste = isWaste
+    }
+
+    fun replaceEntries(entries: List<LedgerEntry>) {
+        this.entries.clear()
+        this.entries.addAll(entries)
+    }
+
 }
