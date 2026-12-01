@@ -9,8 +9,6 @@ import jakarta.validation.constraints.*
 import java.math.BigDecimal
 import java.time.LocalDate
 
-private const val VALID_TEXT_PATTERN = "(?s)(?!.*\\x00).*[^\\p{javaWhitespace}\\p{javaSpaceChar}].*"
-
 @Schema(
     description = "금융 거래 생성 요청",
     oneOf = [
