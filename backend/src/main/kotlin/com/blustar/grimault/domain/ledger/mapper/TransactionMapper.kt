@@ -87,10 +87,8 @@ object TransactionMapper {
     }
 
     fun toResponse(transaction: Transaction): TransactionResponse {
-        val entries = transaction.entries
-
-        val debit = entries.single { it.amount.signum() > 0 }
-        val credit = entries.single { it.amount.signum() < 0 }
+        val debit = transaction.debit
+        val credit = transaction.credit
 
         val account = when (transaction.type) {
             SPENDING -> requireNotNull(credit.account)

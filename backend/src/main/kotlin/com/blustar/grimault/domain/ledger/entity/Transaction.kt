@@ -38,6 +38,14 @@ class Transaction(
     val entries: MutableList<LedgerEntry> = mutableListOf(),
 ) {
 
+    @get:Transient
+    val debit: LedgerEntry
+        get() = entries.single { it.amount.signum() > 0 }
+
+    @get:Transient
+    val credit: LedgerEntry
+        get() = entries.single { it.amount.signum() < 0 }
+
     @Column(name = "transaction_date")
     var transactionDate: LocalDate = transactionDate
         protected set
