@@ -258,12 +258,16 @@ class TransactionService(
             dateChanged,
         )
 
-        TransactionValidator.requireDistinctAccounts(
-            requireNotNull(source.id),
-            requireNotNull(target.id),
-        )
+        val accountPairChanged = source.id != current.credit.account?.id || target.id != current.debit.account?.id
 
-        TransactionValidator.requireValidTransferCombination(source, target)
+        if (accountPairChanged) {
+            TransactionValidator.requireDistinctAccounts(
+                requireNotNull(source.id),
+                requireNotNull(target.id),
+            )
+
+            TransactionValidator.requireValidTransferCombination(source, target)
+        }
 
         return EntryPair(
             debit = EntrySubject.Financial(target),
