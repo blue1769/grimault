@@ -1,4 +1,4 @@
-package com.blustar.grimault.domain.ledger.mapper
+package com.blustar.grimault.domain.ledger.service
 
 import com.blustar.grimault.domain.account.entity.Account
 import com.blustar.grimault.domain.category.entity.CategoryItem

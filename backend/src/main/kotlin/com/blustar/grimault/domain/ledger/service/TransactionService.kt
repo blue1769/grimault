@@ -9,7 +9,6 @@ import com.blustar.grimault.domain.ledger.entity.EntryPair
 import com.blustar.grimault.domain.ledger.entity.EntrySubject
 import com.blustar.grimault.domain.ledger.entity.Transaction
 import com.blustar.grimault.domain.ledger.entity.TransactionType.*
-import com.blustar.grimault.domain.ledger.mapper.TransactionMapper
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode.*
 import com.blustar.grimault.global.error.GrimaultException
