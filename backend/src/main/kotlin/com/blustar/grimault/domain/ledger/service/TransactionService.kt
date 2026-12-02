@@ -5,16 +5,16 @@ import com.blustar.grimault.domain.account.repository.AccountRepository
 import com.blustar.grimault.domain.category.entity.CategoryItem
 import com.blustar.grimault.domain.category.repository.CategoryItemRepository
 import com.blustar.grimault.domain.ledger.dto.*
-import com.blustar.grimault.domain.ledger.entity.EntryPair
-import com.blustar.grimault.domain.ledger.entity.EntrySubject
-import com.blustar.grimault.domain.ledger.entity.Transaction
+import com.blustar.grimault.domain.ledger.entity.*
 import com.blustar.grimault.domain.ledger.entity.TransactionType.*
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode.*
 import com.blustar.grimault.global.error.GrimaultException
+import org.openapitools.jackson.nullable.JsonNullable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 
 @Service
 @Transactional(readOnly = true)
@@ -41,10 +41,7 @@ class TransactionService(
     @Transactional
     fun update(id: Long, body: UpdateTransactionRequest): TransactionResponse {
         val current = transactionRepository.findByIdForUpdate(id)
-            ?: throw GrimaultException(
-                TRANSACTION_NOT_FOUND,
-                "Transaction not found: $id",
-            )
+            ?: throw GrimaultException(TRANSACTION_NOT_FOUND, "Transaction not found: $id")
 
         val type = current.type
 
@@ -59,12 +56,35 @@ class TransactionService(
             )
         }
 
-        val updated = when (type) {
-            SPENDING -> updateSpending(current, body)
-            INCOME_RECEIPT -> TODO()
-            TRANSFER -> TODO()
-            REFUND -> TODO()
+        if (type == SPENDING && body.merchant.isNull) {
+            throw GrimaultException(INVALID_TRANSACTION_UPDATE, "Merchant cannot be null for spending")
         }
+
+        val date = body.date.orElse(current.transactionDate)
+
+        val currentAmount = current.debit.amount
+        val amount = body.amount.orElse(currentAmount)
+
+        val pair = when (type) {
+            SPENDING, INCOME_RECEIPT, REFUND -> resolveCategorizedPair(current, body, date)
+            TRANSFER -> resolveTransferPair(current, body, date)
+        }
+
+        val requiresEntryRebuild = currentAmount.compareTo(amount) != 0 ||
+                !pair.debit.references(current.debit) ||
+                !pair.credit.references(current.credit)
+
+        val updated = TransactionMapper.toUpdateEntity(
+            transaction = current,
+            date = date,
+            merchant = body.merchant.orElse(current.merchant),
+            description = body.description.orElse(current.description),
+            paymentMethod = body.paymentMethod.orElse(current.paymentMethod),
+            tags = body.tags.orElse(current.tags),
+            isWaste = body.isWaste.orElse(current.isWaste),
+            amount = amount,
+            pair = pair.takeIf { requiresEntryRebuild },
+        )
 
         return TransactionMapper.toResponse(updated)
     }
@@ -82,77 +102,6 @@ class TransactionService(
         }
 
         return TransactionMapper.toEntity(body, account, item)
-    }
-
-    private fun updateSpending(
-        currentTransaction: Transaction,
-        body: UpdateTransactionRequest,
-    ): Transaction {
-        val debit = currentTransaction.debit
-        val credit = currentTransaction.credit
-
-        val currentAmount = debit.amount
-        val currentAccount = requireNotNull(credit.account)
-        val currentItem = requireNotNull(debit.categoryItem)
-
-        val date = body.date.orElse(currentTransaction.transactionDate)
-        val amount = body.amount.orElse(currentAmount)
-
-        val isAccountChanged = body.accountId.isPresent && body.accountId.get() != currentAccount.id
-        val isCategoryChanged = body.categoryItemId.isPresent && body.categoryItemId.get() != currentItem.id
-        val isAmountChanged = currentAmount.compareTo(amount) != 0
-
-        val requiresEntryRebuild = isAmountChanged || isAccountChanged || isCategoryChanged
-
-        val account = if (isAccountChanged) {
-            findAccountById(body.accountId.get()).also {
-                TransactionValidator.requireActiveAccount(it)
-                TransactionValidator.requireAllowedAccountSubtype(SPENDING, it)
-            }
-        } else {
-            currentAccount
-        }
-
-        val item = if (isCategoryChanged) {
-            findCategoryItemById(body.categoryItemId.get()).also {
-                TransactionValidator.requireSelectableCategoryItem(it)
-                TransactionValidator.requireMatchingCategoryType(SPENDING, it)
-            }
-        } else {
-            currentItem
-        }
-
-        if (isAccountChanged || date != currentTransaction.transactionDate) {
-            TransactionValidator.requireValidOpeningDate(account, date)
-        }
-
-        if (body.merchant.isNull) {
-            throw GrimaultException(
-                INVALID_TRANSACTION_UPDATE,
-                "Merchant cannot be null for spending",
-            )
-        }
-
-        val pair = if (requiresEntryRebuild) {
-            EntryPair(
-                debit = EntrySubject.Categorical(item),
-                credit = EntrySubject.Financial(account),
-            )
-        } else {
-            null
-        }
-
-        return TransactionMapper.toUpdateEntity(
-            transaction = currentTransaction,
-            date = date,
-            merchant = body.merchant.orElse(currentTransaction.merchant),
-            description = body.description.orElse(currentTransaction.description),
-            paymentMethod = body.paymentMethod.orElse(currentTransaction.paymentMethod),
-            tags = body.tags.orElse(currentTransaction.tags),
-            isWaste = body.isWaste.orElse(currentTransaction.isWaste),
-            amount = amount,
-            pair = pair,
-        )
     }
 
     private fun createIncomeReceipt(body: IncomeReceiptRequest): Transaction {
@@ -205,16 +154,126 @@ class TransactionService(
 
     private fun findAccountById(accountId: Int): Account =
         accountRepository.findByIdOrNull(accountId)
-            ?: throw GrimaultException(
-                INVALID_TRANSACTION_ACCOUNT,
-                "Invalid account referenced: $accountId",
-            )
+            ?: throw GrimaultException(INVALID_TRANSACTION_ACCOUNT, "Invalid account referenced: $accountId")
 
     private fun findCategoryItemById(itemId: Int): CategoryItem =
         categoryItemRepository.findByIdOrNull(itemId)
-            ?: throw GrimaultException(
-                INVALID_TRANSACTION_CATEGORY,
-                "Invalid category referenced: $itemId",
-            )
+            ?: throw GrimaultException(INVALID_TRANSACTION_CATEGORY, "Invalid category referenced: $itemId")
+
+    private fun resolveAccount(
+        type: TransactionType,
+        current: Account,
+        requestedId: JsonNullable<Int>,
+        date: LocalDate,
+        dateChanged: Boolean,
+    ): Account {
+        val accountId = requestedId.orElse(requireNotNull(current.id))
+        val isChanged = accountId != current.id
+
+        val account = if (isChanged) {
+            findAccountById(accountId).also {
+                TransactionValidator.requireActiveAccount(it)
+                TransactionValidator.requireAllowedAccountSubtype(type, it)
+            }
+        } else {
+            current
+        }
+
+        if (isChanged || dateChanged) {
+            TransactionValidator.requireValidOpeningDate(account, date)
+        }
+
+        return account
+    }
+
+    private fun resolveCategoryItem(
+        type: TransactionType,
+        current: CategoryItem,
+        requestedId: JsonNullable<Int>,
+    ): CategoryItem {
+        val itemId = requestedId.orElse(requireNotNull(current.id))
+
+        if (itemId == current.id) {
+            return current
+        }
+
+        return findCategoryItemById(itemId).also {
+            TransactionValidator.requireSelectableCategoryItem(it)
+            TransactionValidator.requireMatchingCategoryType(type, it)
+        }
+    }
+
+    private fun resolveCategorizedPair(
+        current: Transaction,
+        body: UpdateTransactionRequest,
+        date: LocalDate,
+    ): EntryPair {
+        val type = current.type
+        val isSpending = type == SPENDING
+        val dateChanged = date != current.transactionDate
+
+        val currentAccount = requireNotNull(
+            if (isSpending) current.credit.account
+            else current.debit.account
+        )
+
+        val currentItem = requireNotNull(
+            if (isSpending) current.debit.categoryItem
+            else current.credit.categoryItem
+        )
+
+        val account = resolveAccount(type, currentAccount, body.accountId, date, dateChanged)
+        val item = resolveCategoryItem(type, currentItem, body.categoryItemId)
+
+        val financial = EntrySubject.Financial(account)
+        val categorical = EntrySubject.Categorical(item)
+
+        return if (isSpending) {
+            EntryPair(debit = categorical, credit = financial)
+        } else {
+            EntryPair(debit = financial, credit = categorical)
+        }
+    }
+
+    private fun resolveTransferPair(
+        current: Transaction,
+        body: UpdateTransactionRequest,
+        date: LocalDate,
+    ): EntryPair {
+        val dateChanged = date != current.transactionDate
+
+        val source = resolveAccount(
+            TRANSFER,
+            requireNotNull(current.credit.account),
+            body.sourceAccountId,
+            date,
+            dateChanged,
+        )
+
+        val target = resolveAccount(
+            TRANSFER,
+            requireNotNull(current.debit.account),
+            body.targetAccountId,
+            date,
+            dateChanged,
+        )
+
+        TransactionValidator.requireDistinctAccounts(
+            requireNotNull(source.id),
+            requireNotNull(target.id),
+        )
+
+        TransactionValidator.requireValidTransferCombination(source, target)
+
+        return EntryPair(
+            debit = EntrySubject.Financial(target),
+            credit = EntrySubject.Financial(source),
+        )
+    }
+
+    private fun EntrySubject.references(entry: LedgerEntry): Boolean = when (this) {
+        is EntrySubject.Financial -> account.id == entry.account?.id
+        is EntrySubject.Categorical -> item.id == entry.categoryItem?.id
+    }
 
 }
