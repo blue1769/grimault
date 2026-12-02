@@ -2,15 +2,13 @@ package com.blustar.grimault.domain.ledger.controller
 
 import com.blustar.grimault.domain.ledger.dto.CreateTransactionRequest
 import com.blustar.grimault.domain.ledger.dto.TransactionResponse
+import com.blustar.grimault.domain.ledger.dto.UpdateTransactionRequest
 import com.blustar.grimault.domain.ledger.service.TransactionService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 
 @Tag(name = "Transaction", description = "금융 거래 관리")
@@ -36,6 +34,15 @@ class TransactionController(
         return ResponseEntity
             .created(location)
             .body(transaction)
+    }
+
+    @Operation(summary = "금융 거래 수정")
+    @PatchMapping("/{id}")
+    fun update(
+        @PathVariable id: Long,
+        @Valid @RequestBody body: UpdateTransactionRequest,
+    ): TransactionResponse {
+        return service.update(id, body)
     }
 
 }
