@@ -1,5 +1,7 @@
 package com.blustar.grimault.domain.ledger.dto
 
+import com.blustar.grimault.domain.ledger.entity.TransactionType
+import com.blustar.grimault.domain.ledger.entity.TransactionType.*
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.*
 import org.openapitools.jackson.nullable.JsonNullable
@@ -53,4 +55,50 @@ data class UpdateTransactionRequest(
 
     @field:NotNull
     val isWaste: JsonNullable<Boolean> = JsonNullable.undefined(),
-)
+) {
+
+    fun hasOnlyAllowedFields(type: TransactionType): Boolean {
+        when (type) {
+            SPENDING -> {
+                if (sourceAccountId.isPresent ||
+                    targetAccountId.isPresent
+                )
+                    return false
+            }
+
+            INCOME_RECEIPT -> {
+                if (sourceAccountId.isPresent ||
+                    targetAccountId.isPresent ||
+                    paymentMethod.isPresent ||
+                    isWaste.isPresent
+                )
+                    return false
+            }
+
+            TRANSFER -> {
+                if (accountId.isPresent ||
+                    categoryItemId.isPresent ||
+                    merchant.isPresent ||
+                    paymentMethod.isPresent ||
+                    isWaste.isPresent
+                )
+                    return false
+            }
+
+            REFUND -> {
+                if (sourceAccountId.isPresent ||
+                    targetAccountId.isPresent ||
+                    paymentMethod.isPresent ||
+                    isWaste.isPresent
+                ) {
+                    return false
+                }
+            }
+
+            OPENING_BALANCE -> return false
+        }
+
+        return true
+    }
+
+}
