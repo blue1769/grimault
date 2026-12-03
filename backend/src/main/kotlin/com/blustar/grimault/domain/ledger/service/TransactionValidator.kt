@@ -28,7 +28,7 @@ object TransactionValidator {
         if (account.openingDate > date) {
             throw GrimaultException(
                 INVALID_TRANSACTION_ACCOUNT,
-                "Transaction date precedes account opening date: ${account.id}",
+                "Transaction date $date precedes account opening date ${account.openingDate} (accountId: ${account.id})",
             )
         }
     }
