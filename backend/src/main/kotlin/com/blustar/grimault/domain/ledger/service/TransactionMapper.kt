@@ -1,6 +1,7 @@
 package com.blustar.grimault.domain.ledger.service
 
 import com.blustar.grimault.domain.account.entity.Account
+import com.blustar.grimault.domain.account.entity.AccountType
 import com.blustar.grimault.domain.category.entity.CategoryItem
 import com.blustar.grimault.domain.ledger.dto.*
 import com.blustar.grimault.domain.ledger.entity.*
@@ -105,6 +106,32 @@ object TransactionMapper {
         pair?.let {
             transaction.replaceEntries(createEntries(transaction, it, amount))
         }
+
+        return transaction
+    }
+
+    fun toOpeningBalanceEntity(
+        current: Transaction?,
+        account: Account,
+        capital: Account,
+        amount: BigDecimal,
+    ): Transaction {
+        val financial = EntrySubject.Financial(account)
+        val equity = EntrySubject.Financial(capital)
+
+        val pair = when (account.type) {
+            AccountType.ASSET -> EntryPair(debit = financial, credit = equity)
+            AccountType.LIABILITY -> EntryPair(debit = equity, credit = financial)
+            AccountType.EQUITY -> throw IllegalStateException("Invalid opening balance account")
+        }
+
+        val transaction = current ?: Transaction(
+            transactionDate = account.openingDate,
+            type = OPENING_BALANCE,
+            description = "기초 잔액",
+        )
+
+        transaction.replaceEntries(createEntries(transaction, pair, amount))
 
         return transaction
     }

@@ -13,4 +13,20 @@ interface TransactionRepository : JpaRepository<Transaction, Long> {
     @Query("SELECT t FROM Transaction t WHERE t.id = :id")
     fun findByIdForUpdate(@Param("id") id: Long): Transaction?
 
+    @Query(
+        """
+        SELECT t
+        FROM Transaction t
+        JOIN FETCH t.entries
+        WHERE t.type = OPENING_BALANCE
+        AND EXISTS (
+            SELECT 1
+            FROM LedgerEntry e
+            WHERE e.transaction = t
+            AND e.account.id = :accountId
+        )
+    """
+    )
+    fun findOpeningBalance(@Param("accountId") accountId: Int): Transaction?
+
 }
