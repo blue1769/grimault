@@ -28,6 +28,7 @@ enum class ErrorCode(
     INVALID_TRANSACTION_ACCOUNT(BAD_REQUEST, "Invalid transaction account"),
     INVALID_TRANSACTION_CATEGORY(BAD_REQUEST, "Invalid transaction category"),
     INVALID_TRANSACTION_UPDATE(BAD_REQUEST, "Invalid transaction update request"),
+    OPENING_BALANCE_DELETION_NOT_ALLOWED(BAD_REQUEST, "Opening balance transactions cannot be deleted"),
     OPENING_BALANCE_MODIFICATION_NOT_ALLOWED(BAD_REQUEST, "Opening balance transactions cannot be modified"),
     TRANSACTION_NOT_FOUND(NOT_FOUND, "Transaction not found"),
     TRANSACTION_UPDATE_FIELD_NOT_ALLOWED(BAD_REQUEST, "Request contains fields not allowed for this transaction type"),

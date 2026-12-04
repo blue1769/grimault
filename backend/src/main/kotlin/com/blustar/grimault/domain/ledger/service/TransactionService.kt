@@ -89,6 +89,18 @@ class TransactionService(
         return TransactionMapper.toResponse(updated)
     }
 
+    @Transactional
+    fun delete(id: Long) {
+        val transaction = transactionRepository.findByIdForUpdate(id)
+            ?: throw GrimaultException(TRANSACTION_NOT_FOUND, "Transaction not found: $id")
+
+        if (transaction.type == OPENING_BALANCE) {
+            throw GrimaultException(OPENING_BALANCE_DELETION_NOT_ALLOWED)
+        }
+
+        transactionRepository.delete(transaction)
+    }
+
     private fun createSpending(body: SpendingRequest): Transaction {
         val account = findAccountById(body.accountId).also {
             TransactionValidator.requireActiveAccount(it)

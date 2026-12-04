@@ -7,6 +7,7 @@ import com.blustar.grimault.domain.ledger.service.TransactionService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
@@ -43,6 +44,13 @@ class TransactionController(
         @Valid @RequestBody body: UpdateTransactionRequest,
     ): TransactionResponse {
         return service.update(id, body)
+    }
+
+    @Operation(summary = "금융 거래 삭제")
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun delete(@PathVariable id: Long) {
+        service.delete(id)
     }
 
 }
