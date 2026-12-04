@@ -14,7 +14,7 @@ Ledger는 사용자가 기록한 금융 거래를 비즈니스 정보로 관리�
 
 다음 사항은 이 문서의 일반 거래 등록 범위에서 제외한다.
 
-- `OPENING_BALANCE` 생성·수정: Account 도메인의 금융 계정 등록·수정 기능에서 처리
+- `OPENING_BALANCE` 생성·수정·삭제: Account 도메인의 금융 계정 등록·수정 기능에서 처리
 - 거래 일괄 등록: 실제 거래 입력 UI 설계 단계에서 도입 여부 검토
 - 통합 보고서: 실제 화면 요구사항 확인 후 검토
 
@@ -70,15 +70,33 @@ SUM(ledger_entry.amount) = 0  // transaction 단위
 
 ### 2.5 기초 잔액 (`OPENING_BALANCE`)
 
-- 일반 거래 등록·수정·삭제 API의 대상이 아니다. Account 도메인에서 생성·수정한다.
+- 일반 거래 등록·수정·삭제 API의 대상이 아니다. Account 도메인에서 생성·수정·삭제한다.
 - 허용 계정: `ASSET`의 `BANK`, `CASH`, `PREPAID`; `LIABILITY`의 `CREDIT_CARD`, `LOAN`.
 - 상대 분개는 `EQUITY: CAPITAL`을 사용한다.
+- `CAPITAL` 계정은 세부 분류(`subtype`)를 기준으로 식별하며, 시스템 내에 정확히 하나만 존재해야 한다.
 - `ASSET`: 대상 계정 `+amount`, `CAPITAL` `-amount`.
 - `LIABILITY`: 대상 계정 `-amount`, `CAPITAL` `+amount`.
-- 초기 잔액이 0원이면 거래를 만들지 않으며, 금융 계정당 기초 잔액 거래는 최대 1건이다.
-- `Account.openingDate`와 해당 초기화 거래의 거래일은 일치한다. 계정 원장 시작일은 수정할 수 없다.
-- 상세 내역은 시스템이 `시작 잔액`으로 생성한다.
-- 계정 생성과 해당 초기화 거래 생성은 동일 DB 트랜잭션으로 처리한다.
+- 설정 금액은 0 이상의 절대적 크기이며, 금융 계정당 기초 잔액 거래는 최대 1건이다.
+- 기초 잔액이 0원이면 거래가 존재하지 않는 상태로 표현한다.
+- 기초 잔액 조회 시 대상 계정 분개 금액의 절댓값을 반환하며, 해당 거래가 없으면 0을 반환한다.
+- `Account.openingDate`와 해당 거래의 거래일은 일치한다. 계정 원장 시작일은 수정할 수 없다.
+- 신규 거래의 상세 내역은 시스템이 `기초 잔액`으로 생성한다.
+- 비활성 계정의 기초 잔액 변경은 허용하지 않는다.
+
+기초 잔액 설정 시 기존 거래의 존재 여부 및 요청 금액에 따라 다음과 같이 처리한다.
+
+| 기존 거래 | 요청 금액 | 처리 |
+| --- | --- | --- |
+| 없음 | 0 | 변경 없음 |
+| 없음 | 양수 | 신규 거래 및 분개 생성 |
+| 있음 | 기존과 동일한 금액 | 변경 없음 |
+| 있음 | 0 | 기존 거래 및 분개 삭제 |
+| 있음 | 기존과 다른 양수 | 기존 거래 유지 및 재분개 |
+
+- 기존 거래의 금액 변경 시 Transaction의 식별자 및 기존 거래 속성을 유지하고 분개만 교체한다.
+- 분개 생성이 필요한 시점에 `CAPITAL` 계정을 조회하며, 해당 계정이 존재하지 않거나 복수로 존재하면 처리를 실패한다.
+- 계정 등록·수정과 기초 잔액 거래의 생성·수정·삭제는 동일한 DB 트랜잭션으로 처리한다.
+- 기초 잔액 거래의 존재 여부와 관계없이 대상 Account 행을 기준으로 동시성을 제어한다.
 
 ### 2.6 환불의 독립성
 
@@ -99,7 +117,7 @@ SUM(ledger_entry.amount) = 0  // transaction 단위
 | 거래 삭제 | `DELETE /transactions/{id}` | Hard Delete |
 | 거래 목록 조회 | `GET /transactions` | 기간·유형·계정·분류·키워드 필터, Cursor Pagination |
 | 단일 거래 조회 | `GET /transactions/{id}` | 단일 `TransactionResponse` |
-| 기초 잔액 설정 | Account API에서 처리 | `OPENING_BALANCE` 생성·수정 |
+| 기초 잔액 설정 | Account API에서 처리 | `OPENING_BALANCE` 생성·수정·삭제 |
 | 지출 분류별 집계 | `GET /reports/expenses/by-category` | 대·소분류 계층별 집계 |
 | 수입 분류별 집계 | `GET /reports/income/by-category` | 대·소분류 계층별 집계 |
 | 지출 기간별 집계 | `GET /reports/expenses/by-period` | 월별·연도별 지출 집계 |
