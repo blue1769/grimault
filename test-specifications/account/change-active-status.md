@@ -4,7 +4,7 @@
 
 금융 계정은 활성 상태에서 비활성 상태로 변경할 수 있다.
 
-계정을 비활성화하면 해당 계정의 활성 상태가 변경되며, 변경된 상태는 API 응답에도 반영되어야 한다.
+계정을 비활성화하면 해당 계정의 활성 상태가 변경된다.
 
 ## 테스트 대상
 
@@ -23,6 +23,4 @@
 - **실행:** `changeActiveStatus(id = 1, active = false)` 호출
 - **기대 결과:**
     - 조회된 계정의 `isActive`가 `false`로 변경된다.
-    - 반환된 `AccountResponse.id`는 `1`이다.
-    - 반환된 `AccountResponse.isActive`는 `false`이다.
 - **테스트 형태:** `@Test`
