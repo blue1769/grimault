@@ -35,6 +35,10 @@ class CreateAccountRequestValidator :
             return invalid(context, "Invalid account kind")
         }
 
+        if (type == EQUITY) {
+            return invalid(context, "Equity account cannot be created")
+        }
+
         if (subtype == CREDIT_CARD) {
             return validateCreditCardMetadata(body, context)
         }
