@@ -2,10 +2,7 @@ package com.blustar.grimault.domain.account.dto
 
 import com.blustar.grimault.domain.account.validation.ValidUpdateAccountRequest
 import io.swagger.v3.oas.annotations.media.Schema
-import jakarta.validation.constraints.Max
-import jakarta.validation.constraints.Min
-import jakarta.validation.constraints.PositiveOrZero
-import jakarta.validation.constraints.Size
+import jakarta.validation.constraints.*
 import java.math.BigDecimal
 
 @Schema(description = "금융 계정 변경 요청")
@@ -15,6 +12,7 @@ data class UpdateAccountRequest(
     val name: String? = null,
 
     @field:PositiveOrZero
+    @field:Digits(integer = 13, fraction = 2)
     val openingBalance: BigDecimal? = null,
 
     @field:Min(1)

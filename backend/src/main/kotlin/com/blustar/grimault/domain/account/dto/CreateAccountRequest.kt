@@ -23,6 +23,7 @@ data class CreateAccountRequest(
     val openingDate: LocalDate? = null,
 
     @field:PositiveOrZero
+    @field:Digits(integer = 13, fraction = 2)
     val openingBalance: BigDecimal? = null,
 
     val issuer: String? = null,
