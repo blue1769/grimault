@@ -5,6 +5,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
+import io.mockk.verify
 import jakarta.validation.ConstraintValidatorContext
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -101,6 +102,29 @@ class CreateAccountRequestValidatorTest {
 
         // Assert
         assertFalse(result)
+    }
+
+    @Test
+    fun `EQUITY 계정의 신규 등록을 거부한다`() {
+        // Arrange
+        val request = CreateAccountRequest(
+            name = "테스트 계정",
+            type = "EQUITY",
+            subtype = "CAPITAL",
+        )
+        val context = mockk<ConstraintValidatorContext>()
+        val violationBuilder = mockk<ConstraintValidatorContext.ConstraintViolationBuilder>()
+        every { context.disableDefaultConstraintViolation() } just runs
+        every { context.buildConstraintViolationWithTemplate(any()) } returns violationBuilder
+        every { violationBuilder.addConstraintViolation() } returns context
+
+        // Act
+        val result = validator.isValid(request, context)
+
+        // Assert
+        assertFalse(result)
+        verify { context.buildConstraintViolationWithTemplate("Equity account cannot be created") }
+        verify { violationBuilder.addConstraintViolation() }
     }
 
     @Test
