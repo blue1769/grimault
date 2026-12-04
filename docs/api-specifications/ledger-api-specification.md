@@ -801,7 +801,8 @@ class JacksonConfig {
 - 일반 거래 유형 `SPENDING`, `INCOME_RECEIPT`, `TRANSFER`, `REFUND`는 삭제할 수 있다.
 - `OPENING_BALANCE`는 일반 거래 삭제 API 대상에서 제외한다.
 - 삭제는 물리 삭제(Hard Delete)다. 논리 삭제·복구는 제공하지 않는다.
-- `Transaction` 삭제 시 FK `ON DELETE CASCADE`로 해당 `LedgerEntry`를 함께 삭제한다.
+- `Transaction` 삭제 시 종속된 모든 `LedgerEntry`를 함께 물리 삭제한다.
+- DB 계층에서는 FK `ON DELETE CASCADE`를 통해 해당 참조 관계를 보장한다.
 - 삭제는 단일 DB 트랜잭션에서 수행한다.
 - 삭제 시 기존 계정·분류의 활성 상태를 다시 검증하지 않는다.
 - 삭제 거래는 원장 잔액 및 손익 집계에서 완전히 제외한다.
