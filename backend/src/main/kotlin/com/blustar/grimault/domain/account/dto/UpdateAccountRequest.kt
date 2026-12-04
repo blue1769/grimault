@@ -4,13 +4,18 @@ import com.blustar.grimault.domain.account.validation.ValidUpdateAccountRequest
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.PositiveOrZero
 import jakarta.validation.constraints.Size
+import java.math.BigDecimal
 
 @Schema(description = "금융 계정 변경 요청")
 @ValidUpdateAccountRequest
 data class UpdateAccountRequest(
     @field:Size(max = 50)
     val name: String? = null,
+
+    @field:PositiveOrZero
+    val openingBalance: BigDecimal? = null,
 
     @field:Min(1)
     @field:Max(31)
@@ -34,6 +39,7 @@ data class UpdateAccountRequest(
 ) {
 
     val hasNoUpdateFields = name == null &&
+            openingBalance == null &&
             settlementDay == null &&
             startMonthOffset == null &&
             startDay == null &&

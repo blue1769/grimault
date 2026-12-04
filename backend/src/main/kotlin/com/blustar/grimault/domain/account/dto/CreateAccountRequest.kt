@@ -3,10 +3,8 @@ package com.blustar.grimault.domain.account.dto
 import com.blustar.grimault.domain.account.entity.*
 import com.blustar.grimault.domain.account.validation.ValidCreateAccountRequest
 import io.swagger.v3.oas.annotations.media.Schema
-import jakarta.validation.constraints.Max
-import jakarta.validation.constraints.Min
-import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.Size
+import jakarta.validation.constraints.*
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @Schema(description = "금융 계정 생성 요청")
@@ -23,6 +21,9 @@ data class CreateAccountRequest(
     val subtype: String,
 
     val openingDate: LocalDate? = null,
+
+    @field:PositiveOrZero
+    val openingBalance: BigDecimal? = null,
 
     val issuer: String? = null,
 

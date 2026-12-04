@@ -7,45 +7,61 @@ import com.blustar.grimault.domain.account.entity.AccountSubtype
 import com.blustar.grimault.domain.account.entity.CreditCardBillingPeriod
 import com.blustar.grimault.domain.account.repository.AccountQueryRepository
 import com.blustar.grimault.domain.account.repository.AccountRepository
+import com.blustar.grimault.domain.ledger.service.OpeningBalanceService
 import com.blustar.grimault.global.error.ErrorCode
 import com.blustar.grimault.global.error.GrimaultException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 
 @Service
 @Transactional(readOnly = true)
 class AccountService(
     private val repository: AccountRepository,
     private val queryRepository: AccountQueryRepository,
+    private val openingBalanceService: OpeningBalanceService,
 ) {
 
     fun findAll(
         isActive: Boolean? = null,
         kinds: List<String>? = null,
     ): List<AccountResponse> {
-        return queryRepository
+        val accounts = queryRepository
             .findAll(isActive, parseSubtypes(kinds))
-            .map { AccountResponse.from(it) }
+
+        val openingBalances = accounts
+            .map { requireNotNull(it.id) }
+            .let { openingBalanceService.findAll(it) }
+
+        return accounts
+            .map { AccountResponse.from(it, openingBalances.getValue(requireNotNull(it.id))) }
     }
 
     fun findById(id: Int): AccountResponse {
         val account = repository.findByIdOrNull(id)
             ?: throw GrimaultException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: $id")
 
-        return AccountResponse.from(account)
+        val openingBalance = openingBalanceService.find(requireNotNull(account.id))
+
+        return AccountResponse.from(account, openingBalance)
     }
 
     @Transactional
     fun create(body: CreateAccountRequest): AccountResponse {
         val account = repository.save(body.toEntity())
 
-        return AccountResponse.from(account)
+        val openingBalance = openingBalanceService.set(
+            account = account,
+            amount = body.openingBalance ?: BigDecimal.ZERO
+        )
+
+        return AccountResponse.from(account, openingBalance)
     }
 
     @Transactional
     fun update(id: Int, body: UpdateAccountRequest): AccountResponse {
-        val account = repository.findByIdOrNull(id)
+        val account = repository.findByIdForUpdate(id)
             ?: throw GrimaultException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: $id")
 
         val hasCreditCardMetadataUpdates = (body.hasCompleteBillingPeriod || body.settlementDay != null)
@@ -61,6 +77,13 @@ class AccountService(
             throw GrimaultException(
                 ErrorCode.INACTIVE_ACCOUNT_UPDATE,
                 "Credit card details cannot be updated for an inactive account"
+            )
+        }
+
+        if (!account.isActive && body.openingBalance != null) {
+            throw GrimaultException(
+                ErrorCode.INACTIVE_ACCOUNT_UPDATE,
+                "Opening balance cannot be updated for an inactive account"
             )
         }
 
@@ -84,17 +107,23 @@ class AccountService(
             )
         }
 
-        return AccountResponse.from(account)
+        val openingBalance = body.openingBalance?.let {
+            openingBalanceService.set(account, it)
+        } ?: openingBalanceService.find(id)
+
+        return AccountResponse.from(account, openingBalance)
     }
 
     @Transactional
-    fun changeActiveStatus(id: Int, active: Boolean): AccountResponse {
-        val account = repository.findByIdOrNull(id)
+    fun changeActiveStatus(id: Int, active: Boolean) {
+        val account = repository.findByIdForUpdate(id)
             ?: throw GrimaultException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: $id")
 
-        if (active) account.activate() else account.deactivate()
-
-        return AccountResponse.from(account)
+        if (active) {
+            account.activate()
+        } else {
+            account.deactivate()
+        }
     }
 
     private fun parseSubtypes(kinds: List<String>?): List<AccountSubtype> {

@@ -27,6 +27,10 @@ class OpeningBalanceService(
             .associateWith { balances[it] ?: BigDecimal.ZERO }
     }
 
+    fun find(accountId: Int): BigDecimal {
+        return findAll(listOf(accountId)).getValue(accountId)
+    }
+
     fun set(account: Account, amount: BigDecimal): BigDecimal {
         require(amount.signum() >= 0) {
             "Opening Balance must not be negative"

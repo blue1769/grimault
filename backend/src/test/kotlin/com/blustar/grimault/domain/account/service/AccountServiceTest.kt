@@ -1,33 +1,26 @@
 package com.blustar.grimault.domain.account.service
 
 import com.blustar.grimault.domain.account.dto.UpdateAccountRequest
-import com.blustar.grimault.domain.account.entity.Account
-import com.blustar.grimault.domain.account.entity.AccountSubtype
-import com.blustar.grimault.domain.account.entity.AccountType
-import com.blustar.grimault.domain.account.entity.CreditCardBillingPeriod
-import com.blustar.grimault.domain.account.entity.CreditCardIssuer
-import com.blustar.grimault.domain.account.entity.CreditCardMetadata
+import com.blustar.grimault.domain.account.entity.*
 import com.blustar.grimault.domain.account.repository.AccountQueryRepository
 import com.blustar.grimault.domain.account.repository.AccountRepository
+import com.blustar.grimault.domain.ledger.service.OpeningBalanceService
 import com.blustar.grimault.global.error.ErrorCode
 import com.blustar.grimault.global.error.GrimaultException
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
-import java.util.Optional
+import java.util.*
 
 class AccountServiceTest {
 
     private val repository = mockk<AccountRepository>()
     private val queryRepository = mockk<AccountQueryRepository>()
-    private val service = AccountService(repository, queryRepository)
+    private val openingBalanceService = mockk<OpeningBalanceService>()
+    private val service = AccountService(repository, queryRepository, openingBalanceService)
 
     @Test
     fun `유효하지 않은 계정 종류는 조회할 수 없다`() {
@@ -57,7 +50,7 @@ class AccountServiceTest {
         )
         val createdAt = account.createdAt
         val request = UpdateAccountRequest(settlementDay = 15)
-        every { repository.findById(1) } returns Optional.of(account)
+        every { repository.findByIdForUpdate(1) } returns account
 
         // Act
         val exception = assertThrows(GrimaultException::class.java) {
@@ -98,7 +91,7 @@ class AccountServiceTest {
             creditCardMetadata = metadata,
         )
         val request = UpdateAccountRequest(settlementDay = 20)
-        every { repository.findById(1) } returns Optional.of(account)
+        every { repository.findByIdForUpdate(1) } returns account
 
         // Act
         val exception = assertThrows(GrimaultException::class.java) {
@@ -123,14 +116,12 @@ class AccountServiceTest {
             openingDate = LocalDate.of(2024, 2, 29),
             isActive = true,
         )
-        every { repository.findById(1) } returns Optional.of(account)
+        every { repository.findByIdForUpdate(1) } returns account
 
         // Act
-        val response = service.changeActiveStatus(id = 1, active = false)
+        service.changeActiveStatus(id = 1, active = false)
 
         // Assert
         assertFalse(account.isActive)
-        assertEquals(1, response.id)
-        assertFalse(response.isActive)
     }
 }

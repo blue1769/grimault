@@ -5,6 +5,7 @@ import com.blustar.grimault.domain.account.entity.AccountSubtype
 import com.blustar.grimault.domain.account.entity.AccountType
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.media.Schema
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @Schema(description = "금융 계정 응답")
@@ -21,6 +22,9 @@ data class AccountResponse(
     @Schema(description = "계정 시작일")
     val openingDate: LocalDate,
 
+    @Schema(description = "계정 기초 잔액")
+    val openingBalance: BigDecimal,
+
     @Schema(description = "신용카드 회사 이름", example = "비씨")
     val issuer: String?,
 
@@ -35,7 +39,7 @@ data class AccountResponse(
     val isActive: Boolean,
 ) {
     companion object {
-        fun from(account: Account): AccountResponse {
+        fun from(account: Account, openingBalance: BigDecimal): AccountResponse {
             val verifiedId = requireNotNull(account.id) {
                 "Account id must not be null"
             }
@@ -46,6 +50,7 @@ data class AccountResponse(
                 type = account.type,
                 subtype = account.subtype,
                 openingDate = account.openingDate,
+                openingBalance = openingBalance,
                 issuer = account.creditCardMetadata?.issuer?.displayName,
                 billingPeriodLabel = account.creditCardMetadata?.billingPeriod?.toDisplayLabel(),
                 settlementDay = account.creditCardMetadata?.settlementDay,
