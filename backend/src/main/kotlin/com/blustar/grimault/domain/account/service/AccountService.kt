@@ -4,6 +4,7 @@ import com.blustar.grimault.domain.account.dto.AccountResponse
 import com.blustar.grimault.domain.account.dto.CreateAccountRequest
 import com.blustar.grimault.domain.account.dto.UpdateAccountRequest
 import com.blustar.grimault.domain.account.entity.AccountSubtype
+import com.blustar.grimault.domain.account.entity.AccountType
 import com.blustar.grimault.domain.account.entity.CreditCardBillingPeriod
 import com.blustar.grimault.domain.account.repository.AccountQueryRepository
 import com.blustar.grimault.domain.account.repository.AccountRepository
@@ -63,6 +64,13 @@ class AccountService(
     fun update(id: Int, body: UpdateAccountRequest): AccountResponse {
         val account = repository.findByIdForUpdate(id)
             ?: throw GrimaultException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found: $id")
+
+        if (account.type == AccountType.EQUITY && body.openingBalance != null) {
+            throw GrimaultException(
+                ErrorCode.INVALID_ACCOUNT_UPDATE,
+                "Opening balance cannot be updated for an equity account"
+            )
+        }
 
         val hasCreditCardMetadataUpdates = (body.hasCompleteBillingPeriod || body.settlementDay != null)
 

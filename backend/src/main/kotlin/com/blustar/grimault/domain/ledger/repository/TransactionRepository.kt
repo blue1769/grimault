@@ -24,6 +24,7 @@ interface TransactionRepository : JpaRepository<Transaction, Long> {
             FROM LedgerEntry e
             WHERE e.transaction = t
             AND e.account.id = :accountId
+            AND e.entryType <> EQUITY
         )
     """
     )

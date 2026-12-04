@@ -14,7 +14,8 @@ interface LedgerEntryRepository : JpaRepository<LedgerEntry, Long> {
            ABS(e.amount) AS amount
     FROM LedgerEntry e
     WHERE e.transaction.type = OPENING_BALANCE
-      AND e.account.id IN :accountIds
+    AND e.account.id IN :accountIds
+    AND e.entryType <> EQUITY  
     """
     )
     fun findOpeningBalances(
