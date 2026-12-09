@@ -88,7 +88,7 @@
 - 실사용 데이터 추가 입력 및 정합성 최종 검증
 - 홈 NAS 배포 후 실사용 전환
 
-## License
+# License
 
 Copyright © 2026 여월화 (blue1769). All rights reserved.
 
