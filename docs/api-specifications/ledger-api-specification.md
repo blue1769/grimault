@@ -933,7 +933,7 @@ GET /transactions/{id}
 - Cursor는 Base64URL 인코딩된 불투명 토큰으로 전달한다.
 - 검색 조건은 Cursor에 포함하지 않고 기존 Query Parameter로 유지한다.
 - 후속 페이지 요청에는 기존 필터 및 정렬 조건과 함께 Cursor를 전달한다.
-- Cursor의 내부 직렬화 형식, 공통 페이지네이션 추상화 및 Spring Data 활용 여부는 구현 단계에서 결정한다.
+- 공통 페이지네이션 구현은 [Cursor 기반 페이지네이션 설계](../cursor-pagination-design.md)를 따른다.
 
 #### 다음 페이지 응답
 
