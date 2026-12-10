@@ -267,9 +267,8 @@ Generic Type Parameter `C`는 Cursor 구현 타입으로 제한한다.
 - 엔드포인트별 기대 Cursor 타입을 등록한다.
 - CursorRequest, CursorSlice를 입출력으로 사용하면 CursorPaginated로 엔드포인트를 선언한다.
 - 선언된 페이지 크기 정책의 유효성은 PageSizePolicy를 활용하여 검증한다.
-- CursorRequest 파라미터에는 별도의 런타임 파라미터 Annotation을 선언하지 않는다.
-- 엔드포인트는 HTTP 응답 본문 처리 계약을 충족해야 한다.
-- 엔드포인트 메서드에는 ModelAttribute Annotation을 선언하지 않는다.
+- Spring MVC에 등록된 처리기의 순서 및 적용 조건을 기준으로 CursorRequest에 CursorArgumentResolver가 선택되는지 검증한다.
+- 동일한 방식으로 CursorSlice에 RequestResponseBodyMethodProcessor가 선택되는지 검증한다.
 - 엔드포인트에 적용되는 ResponseStatus Annotation에는 reason을 지정하지 않는다.
 - Generic 타입 파라미터를 선언한 Cursor 구현체는 허용하지 않는다.
 
@@ -368,9 +367,11 @@ fun findAll(
 - 유효하지 않은 반환 타입 검출
 - 구체적인 Cursor 타입을 식별할 수 없는 선언 검출
 - Annotation 선언 누락 검출
-- CursorRequest에 선언된 파라미터 Annotation 검출
-- HTTP 응답 본문 처리 계약 누락 검출
-- ModelAttribute Annotation이 선언된 엔드포인트 검출
+- CursorArgumentResolver보다 다른 ArgumentResolver가 우선 선택되는 선언 검출
+  - RequestBody 및 ModelAttribute가 선언된 CursorRequest
+- RequestResponseBodyMethodProcessor가 선택되지 않는 선언 검출
+  - HTTP 응답 본문 처리 계약 누락
+  - ModelAttribute Annotation이 선언된 엔드포인트
 - reason이 지정된 ResponseStatus Annotation이 적용되는 엔드포인트 검출
 - Generic 타입 파라미터를 선언한 Cursor 구현체 검출
 
