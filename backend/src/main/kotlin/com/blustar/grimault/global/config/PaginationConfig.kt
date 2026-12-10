@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Lazy
 import org.springframework.web.method.support.HandlerMethodArgumentResolver
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import tools.jackson.databind.ObjectMapper
 
@@ -22,8 +23,9 @@ class PaginationConfig {
     @Bean
     fun paginationContractValidator(
         @Lazy @Qualifier("requestMappingHandlerMapping") handlerMapping: RequestMappingHandlerMapping,
+        @Lazy @Qualifier("requestMappingHandlerAdapter") handlerAdapter: RequestMappingHandlerAdapter,
     ): PaginationContractValidator =
-        PaginationContractValidator(handlerMapping)
+        PaginationContractValidator(handlerMapping, handlerAdapter)
 
     @Bean
     fun cursorArgumentResolver(

@@ -6,16 +6,17 @@ import com.blustar.grimault.global.pagination.PageSizePolicy
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.core.ResolvableType
 import org.springframework.core.annotation.AnnotatedElementUtils
-import org.springframework.web.bind.annotation.ModelAttribute
-import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.method.HandlerMethod
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+import org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
 class PaginationContractValidator(
     private val handlerMapping: RequestMappingHandlerMapping,
+    private val handlerAdapter: RequestMappingHandlerAdapter,
 ) : SmartInitializingSingleton {
 
     private val cursorTypes = mutableMapOf<Method, Class<out Cursor>>()
@@ -52,23 +53,22 @@ class PaginationContractValidator(
 
         val cursorRequestParameter = cursorRequestParameters.single()
 
-        check(cursorRequestParameter.parameterAnnotations.isEmpty()) {
-            "CursorRequest must not declare parameter annotations on $method."
+        val selectedResolver = checkNotNull(handlerAdapter.argumentResolvers)
+            .firstOrNull { it.supportsParameter(cursorRequestParameter) }
+
+        check(selectedResolver is CursorArgumentResolver) {
+            "$method must use CursorArgumentResolver."
         }
 
         check(returnsSlice) {
             "$method must return CursorSlice."
         }
 
-        check(
-            handler.hasMethodAnnotation(ResponseBody::class.java) ||
-                    AnnotatedElementUtils.hasAnnotation(handler.beanType, ResponseBody::class.java)
-        ) {
-            "$method must declare response body semantics."
-        }
+        val selectedHandler = checkNotNull(handlerAdapter.returnValueHandlers)
+            .firstOrNull { it.supportsReturnType(handler.returnType) }
 
-        check(!handler.hasMethodAnnotation(ModelAttribute::class.java)) {
-            "$method must not declare @ModelAttributes."
+        check(selectedHandler is RequestResponseBodyMethodProcessor) {
+            "$method must use HTTP response body processing."
         }
 
         val responseStatus = handler.getMethodAnnotation(ResponseStatus::class.java)
