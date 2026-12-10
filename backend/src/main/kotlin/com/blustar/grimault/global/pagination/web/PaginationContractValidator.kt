@@ -6,7 +6,9 @@ import com.blustar.grimault.global.pagination.PageSizePolicy
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.core.ResolvableType
 import org.springframework.core.annotation.AnnotatedElementUtils
+import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.ResponseBody
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import java.lang.reflect.Method
@@ -63,6 +65,17 @@ class PaginationContractValidator(
                     AnnotatedElementUtils.hasAnnotation(handler.beanType, ResponseBody::class.java)
         ) {
             "$method must declare response body semantics."
+        }
+
+        check(!handler.hasMethodAnnotation(ModelAttribute::class.java)) {
+            "$method must not declare @ModelAttributes."
+        }
+
+        val responseStatus = handler.getMethodAnnotation(ResponseStatus::class.java)
+            ?: AnnotatedElementUtils.findMergedAnnotation(handler.beanType, ResponseStatus::class.java)
+
+        check(responseStatus?.reason.isNullOrBlank()) {
+            "$method must not declare @ResponseStatus with a reason."
         }
 
         try {

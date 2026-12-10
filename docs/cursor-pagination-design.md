@@ -269,6 +269,8 @@ Generic Type Parameter `C`는 Cursor 구현 타입으로 제한한다.
 - 선언된 페이지 크기 정책의 유효성은 PageSizePolicy를 활용하여 검증한다.
 - CursorRequest 파라미터에는 별도의 런타임 파라미터 Annotation을 선언하지 않는다.
 - 엔드포인트는 HTTP 응답 본문 처리 계약을 충족해야 한다.
+- 엔드포인트 메서드에는 ModelAttribute Annotation을 선언하지 않는다.
+- 엔드포인트에 적용되는 ResponseStatus Annotation에는 reason을 지정하지 않는다.
 - Generic 타입 파라미터를 선언한 Cursor 구현체는 허용하지 않는다.
 
 ##### 실패 처리
@@ -368,6 +370,8 @@ fun findAll(
 - Annotation 선언 누락 검출
 - CursorRequest에 선언된 파라미터 Annotation 검출
 - HTTP 응답 본문 처리 계약 누락 검출
+- ModelAttribute Annotation이 선언된 엔드포인트 검출
+- reason이 지정된 ResponseStatus Annotation이 적용되는 엔드포인트 검출
 - Generic 타입 파라미터를 선언한 Cursor 구현체 검출
 
 ##### HTTP 요청 처리
