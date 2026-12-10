@@ -22,7 +22,7 @@ class CursorArgumentResolver(
                 parameter.hasMethodAnnotation(CursorPaginated::class.java)
     }
 
-    override fun resolveArgument(git
+    override fun resolveArgument(
         parameter: MethodParameter,
         mavContainer: ModelAndViewContainer?,
         webRequest: NativeWebRequest,
