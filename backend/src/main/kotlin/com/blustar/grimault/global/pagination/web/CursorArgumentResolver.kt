@@ -9,6 +9,7 @@ import org.springframework.web.context.request.NativeWebRequest
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.method.support.HandlerMethodArgumentResolver
 import org.springframework.web.method.support.ModelAndViewContainer
+import java.net.URI
 import java.net.URLDecoder
 
 class CursorArgumentResolver(
@@ -21,7 +22,7 @@ class CursorArgumentResolver(
                 parameter.hasMethodAnnotation(CursorPaginated::class.java)
     }
 
-    override fun resolveArgument(
+    override fun resolveArgument(git
         parameter: MethodParameter,
         mavContainer: ModelAndViewContainer?,
         webRequest: NativeWebRequest,
@@ -33,9 +34,12 @@ class CursorArgumentResolver(
         val policy = PageSizePolicy(annotation.defaultSize, annotation.maxSize)
 
         val request = checkNotNull(webRequest.getNativeRequest(HttpServletRequest::class.java))
+        val queryString = request.queryString
 
-        val rawSize = getSingleQueryParameter(request.queryString, "size", parameter)
-        val rawCursor = getSingleQueryParameter(request.queryString, "cursor", parameter)
+        validateQueryString(queryString, parameter)
+
+        val rawSize = getSingleQueryParameter(queryString, "size", parameter)
+        val rawCursor = getSingleQueryParameter(queryString, "cursor", parameter)
 
         val size = try {
             policy.resolve(rawSize?.toInt())
@@ -54,6 +58,22 @@ class CursorArgumentResolver(
         return CursorRequest(size, cursor)
     }
 
+    private fun validateQueryString(queryString: String?, parameter: MethodParameter) {
+        if (queryString == null) {
+            return
+        }
+
+        try {
+            val uri = URI.create("?$queryString")
+
+            require(uri.rawQuery == queryString) {
+                "Invalid URI query string."
+            }
+        } catch (exception: IllegalArgumentException) {
+            throw MethodArgumentTypeMismatchException(queryString, String::class.java, "query", parameter, exception)
+        }
+    }
+
     private fun getSingleQueryParameter(
         queryString: String?,
         name: String,
@@ -63,23 +83,13 @@ class CursorArgumentResolver(
             ?.split('&')
             .orEmpty()
             .mapNotNull { entry ->
-                val decodedName = try {
-                    URLDecoder.decode(entry.substringBefore('='), Charsets.UTF_8)
-                } catch (_: IllegalArgumentException) {
-                    return@mapNotNull null
-                }
+                val decodedName = URLDecoder.decode(entry.substringBefore('='), Charsets.UTF_8)
 
                 if (decodedName != name) {
                     return@mapNotNull null
                 }
 
-                val rawValue = entry.substringAfter('=', "")
-
-                try {
-                    URLDecoder.decode(rawValue, Charsets.UTF_8)
-                } catch (exception: IllegalArgumentException) {
-                    throw MethodArgumentTypeMismatchException(rawValue, String::class.java, name, parameter, exception)
-                }
+                URLDecoder.decode(entry.substringAfter('=', ""), Charsets.UTF_8)
             }
 
         if (values.isEmpty()) {

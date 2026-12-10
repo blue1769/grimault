@@ -100,8 +100,12 @@ class PaginationContractValidator(
             "Generic Cursor types are not supported on $method."
         }
 
-        cursorTypes[EndpointKey(handler.beanType, method)] =
-            cursorType.asSubclass(Cursor::class.java)
+        val endpointKey = EndpointKey(
+            cursorRequestParameter.containingClass,
+            checkNotNull(cursorRequestParameter.method),
+        )
+
+        cursorTypes[endpointKey] = cursorType.asSubclass(Cursor::class.java)
     }
 
 }
