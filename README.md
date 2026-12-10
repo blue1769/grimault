@@ -54,6 +54,7 @@
 ## 백엔드 설계 및 API 명세
 - [백엔드 아키텍처 및 패키지 전략](docs/backend-package-strategy.md)
 - [Cursor 기반 페이지네이션 설계](docs/cursor-pagination-design.md)
+- [Cursor 기반 페이지네이션 사용 가이드](docs/cursor-pagination-usage.md)
 - [Account API 기능 명세](docs/api-specifications/account-api-specification.md)
 - [Category API 기능 명세](docs/api-specifications/category-api-specification.md)
 - [Ledger API 기능 명세](docs/api-specifications/ledger-api-specification.md)

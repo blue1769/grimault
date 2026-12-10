@@ -1,5 +1,7 @@
 # Keyset Pagination 설계 및 구현
 
+- [사용 가이드](cursor-pagination-usage.md)
+
 ## 개발 목적 및 추상화 범위
 
 ### 개발 목적
