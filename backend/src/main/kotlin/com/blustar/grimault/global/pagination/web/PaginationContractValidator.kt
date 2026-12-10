@@ -5,8 +5,6 @@ import com.blustar.grimault.global.pagination.CursorSlice
 import com.blustar.grimault.global.pagination.PageSizePolicy
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.core.ResolvableType
-import org.springframework.core.annotation.AnnotatedElementUtils
-import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
@@ -69,13 +67,6 @@ class PaginationContractValidator(
 
         check(selectedHandler is RequestResponseBodyMethodProcessor) {
             "$method must use HTTP response body processing."
-        }
-
-        val responseStatus = handler.getMethodAnnotation(ResponseStatus::class.java)
-            ?: AnnotatedElementUtils.findMergedAnnotation(handler.beanType, ResponseStatus::class.java)
-
-        check(responseStatus?.reason.isNullOrBlank()) {
-            "$method must not declare @ResponseStatus with a reason."
         }
 
         try {
