@@ -29,6 +29,7 @@ Spring MVC API를 위한 도메인 및 데이터 접근 기술 독립적인 Keys
 - 도메인별 정렬 기준 및 탐색 위치 구성 속성의 정의
 - 도메인별 탐색 위치 값의 유효성 검증
 - 실제 데이터 조회 및 Keyset 조회 조건의 구성
+- 개별 엔드포인트의 HTTP 응답 계약 및 전체 HTTP 처리 흐름의 정합성 보장
 
 ### 설계 원칙
 
@@ -219,6 +220,7 @@ Cursor 객체와 외부 전달용 토큰 문자열 간의 양방향 변환을 �
 - 엔드포인트 단위의 Annotation 선언을 통해 페이지네이션 적용 여부와 정책을 명시한다.
 - 핵심 계층과 HTTP 연동 계층의 책임을 분리하되,
 - 다른 프레임워크 및 실행 환경을 지원하기 위한 별도의 추상화는 도입하지 않는다.
+- 공통 모듈은 페이지네이션에 필요한 HTTP 연동 기능만을 제공하며, 개별 엔드포인트의 정상적인 HTTP 응답 구성은 엔드포인트 구현자의 책임으로 한다.
 
 ### 구성 요소
 
@@ -257,7 +259,7 @@ Generic Type Parameter `C`는 Cursor 구현 타입으로 제한한다.
 
 #### PaginationContractValidator
 
-애플리케이션 시작 시 Spring MVC에 등록된 엔드포인트의 페이지네이션 계약을 검증
+애플리케이션 시작 시 Spring MVC에 등록된 엔드포인트의 페이지네이션 선언 계약 및 MVC 확장 지점에 대한 적용 계약을 검증
 
 ##### 검증 규칙
 
@@ -269,8 +271,14 @@ Generic Type Parameter `C`는 Cursor 구현 타입으로 제한한다.
 - 선언된 페이지 크기 정책의 유효성은 PageSizePolicy를 활용하여 검증한다.
 - Spring MVC에 등록된 처리기의 순서 및 적용 조건을 기준으로 CursorRequest에 CursorArgumentResolver가 선택되는지 검증한다.
 - 동일한 방식으로 CursorSlice에 RequestResponseBodyMethodProcessor가 선택되는지 검증한다.
-- 엔드포인트에 적용되는 ResponseStatus Annotation에는 reason을 지정하지 않는다.
 - Generic 타입 파라미터를 선언한 Cursor 구현체는 허용하지 않는다.
+
+##### 책임 범위 제한
+
+- 페이지네이션의 선언 계약, 정책 및 타입 계약, MVC 처리기 선택에 관한 적용 계약으로 검증 범위를 한정한다.
+- MVC 처리기 선택 검증은 페이지네이션 모듈을 적용하기 위한 구조적 조건의 검증이며, 개별 HTTP 요청에서 해당 처리기의 실제 실행을 보장하지 않는다.
+- MVC 처리기 선택 전후의 실행 흐름 제어에 관여하지 않는다.
+- HTTP 상태 코드 및 응답 본문 전송 가능 여부 등 개별 엔드포인트의 HTTP 응답 계약은 검증하지 않는다.
 
 ##### 실패 처리
 
@@ -372,7 +380,6 @@ fun findAll(
 - RequestResponseBodyMethodProcessor가 선택되지 않는 선언 검출
   - HTTP 응답 본문 처리 계약 누락
   - ModelAttribute Annotation이 선언된 엔드포인트
-- reason이 지정된 ResponseStatus Annotation이 적용되는 엔드포인트 검출
 - Generic 타입 파라미터를 선언한 Cursor 구현체 검출
 
 ##### HTTP 요청 처리
