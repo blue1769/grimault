@@ -5,6 +5,8 @@ import com.blustar.grimault.global.pagination.CursorSlice
 import com.blustar.grimault.global.pagination.PageSizePolicy
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.core.ResolvableType
+import org.springframework.core.annotation.AnnotatedElementUtils
+import org.springframework.web.bind.annotation.ResponseBody
 import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import java.lang.reflect.Method
@@ -43,20 +45,33 @@ class PaginationContractValidator(
         }
 
         check(cursorRequestParameters.size == 1) {
-            "$method must declare exactly one CursorRequest parameters."
+            "$method must declare exactly one CursorRequest parameter."
+        }
+
+        val cursorRequestParameter = cursorRequestParameters.single()
+
+        check(cursorRequestParameter.parameterAnnotations.isEmpty()) {
+            "CursorRequest must not declare parameter annotations on $method."
         }
 
         check(returnsSlice) {
             "$method must return CursorSlice."
         }
 
+        check(
+            handler.hasMethodAnnotation(ResponseBody::class.java) ||
+                    AnnotatedElementUtils.hasAnnotation(handler.beanType, ResponseBody::class.java)
+        ) {
+            "$method must declare response body semantics."
+        }
+
         try {
             PageSizePolicy(annotation.defaultSize, annotation.maxSize)
         } catch (exception: IllegalArgumentException) {
-            throw IllegalArgumentException("Invalid page size policy on $method", exception)
+            throw IllegalStateException("Invalid page size policy on $method", exception)
         }
 
-        val requestType = ResolvableType.forMethodParameter(cursorRequestParameters.single())
+        val requestType = ResolvableType.forMethodParameter(cursorRequestParameter)
         val cursorType = requestType.getGeneric(0).resolve()
 
         check(
@@ -67,6 +82,10 @@ class PaginationContractValidator(
                     !Modifier.isAbstract(cursorType.modifiers)
         ) {
             "Cannot resolve a concrete Cursor type on $method."
+        }
+
+        check(cursorType.typeParameters.isEmpty()) {
+            "Generic Cursor types are not supported on $method."
         }
 
         cursorTypes[method] = cursorType.asSubclass(Cursor::class.java)

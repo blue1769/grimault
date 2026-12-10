@@ -10,7 +10,8 @@ import org.springframework.http.server.ServerHttpRequest
 import org.springframework.http.server.ServerHttpResponse
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice
-import org.springframework.web.util.UriComponentsBuilder
+import java.net.URI
+import java.net.URLDecoder
 
 @ControllerAdvice
 class CursorResponseBodyAdvice(
@@ -42,21 +43,33 @@ class CursorResponseBodyAdvice(
             val method = checkNotNull(returnType.method)
             val expectedType = validator.getCursorType(method)
 
-            check(expectedType.isInstance(cursor)) {
+            check(expectedType == cursor.javaClass) {
                 "Expected cursor type ${expectedType.name}, but got ${cursor.javaClass.name} from $method."
             }
 
             val token = codec.encode(cursor)
 
-            val nextUri = UriComponentsBuilder.fromUri(request.uri)
-                .replaceQueryParam("cursor", token)
-                .build(true)
-                .toUriString()
+            val nextUri = buildNextUri(request.uri, token)
 
             response.headers.add(HttpHeaders.LINK, "<$nextUri>; rel=\"next\"")
         }
 
         return body.content
+    }
+
+    private fun buildNextUri(uri: URI, token: String): String {
+        val queryParameters = uri.rawQuery
+            ?.split('&')
+            .orEmpty()
+            .filterNot { URLDecoder.decode(it.substringBefore('='), Charsets.UTF_8) == "cursor" }
+
+        val nextQuery = (queryParameters + "cursor=$token").joinToString("&")
+
+        val baseUri = uri.toASCIIString()
+            .substringBefore('#')
+            .substringBefore('?')
+
+        return "$baseUri?$nextQuery"
     }
 
 }
