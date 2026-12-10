@@ -267,6 +267,7 @@ Generic Type Parameter `C`는 Cursor 구현 타입으로 제한한다.
 - 반환 타입은 CursorSlice여야 한다.
 - CursorRequest의 Generic에서 구체적인 Cursor 타입을 식별할 수 있어야 한다.
 - 엔드포인트별 기대 Cursor 타입을 등록한다.
+- 기대 Cursor 타입의 등록 및 조회에는 구체적인 Controller 타입과 브리지 해소가 적용된 메서드 식별자를 일관되게 사용한다.
 - CursorRequest, CursorSlice를 입출력으로 사용하면 CursorPaginated로 엔드포인트를 선언한다.
 - 선언된 페이지 크기 정책의 유효성은 PageSizePolicy를 활용하여 검증한다.
 - Spring MVC에 등록된 처리기의 순서 및 적용 조건을 기준으로 CursorRequest에 CursorArgumentResolver가 선택되는지 검증한다.
@@ -298,6 +299,8 @@ HandlerMethodArgumentResolver를 활용하여 HTTP 요청으로부터 CursorRequ
 
 - 페이지네이션 요청 파라미터인 size와 cursor는 URI Query Parameter로만 전달받는다.
 - Query Parameter 이외의 요청 데이터에 포함된 동명의 파라미터는 페이지네이션 요청 해석 대상에서 제외한다.
+- 다음 페이지 URI의 원시 Query Parameter 보존을 위해 Query String의 URI 구문 유효성을 검증한다.
+- URI Query로 유효하게 표현할 수 없는 Query String은 HTTP 400으로 처리하며, 도메인별 파라미터의 의미 및 값은 검증하지 않는다.
 - Annotation에 선언된 정책값을 기반으로 PageSizePolicy를 적용한다.
 - 요청 파라미터의 Cursor 토큰을 CursorCodec을 활용하여 지정된 Cursor 타입으로 복원한다.
 - 해석된 페이지 크기 및 Cursor 객체를 CursorRequest로 구성한다.
@@ -366,6 +369,7 @@ fun findAll(
 - 프로덕션 코드는 직접 구현하고,
 - 합의된 테스트 명세에 따른 테스트 코드 구현은 어시스턴트에 위임한다.
 - 구체적인 테스트 환경 구성 및 Fixture 정의는 테스트 구현 단계에서 결정한다.
+- Servlet Container 및 실제 MVC 매핑 동작에 의존하는 회귀 시나리오는 실제 HTTP 요청을 통해 검증한다.
 
 #### 검증 대상 및 시나리오
 
@@ -384,6 +388,7 @@ fun findAll(
   - ModelAttribute Annotation이 선언된 엔드포인트
 - Generic 타입 파라미터를 선언한 Cursor 구현체 검출
 - 동일한 상속 메서드를 사용하는 서로 다른 Controller 간 기대 Cursor 타입의 독립적인 등록 및 조회
+- MVC에 브리지 메서드가 등록된 엔드포인트의 기대 Cursor 타입 등록 및 조회 정합성
 
 ##### HTTP 요청 처리
 
@@ -397,6 +402,8 @@ fun findAll(
 - Form Body에만 존재하는 동명의 파라미터에 대한 비간섭
 - Query Parameter와 Form Body에 동명의 파라미터가 존재하는 경우 Query Parameter만 적용
 - 동일한 상속 메서드를 사용하는 서로 다른 Controller의 구체 Cursor 타입에 따른 토큰 복원
+- 잘못된 Percent Encoding을 포함하는 Query String에 대한 HTTP 400 응답
+- MVC에 브리지 메서드가 등록된 엔드포인트에서 기대 Cursor 타입에 따른 토큰 복원
 
 ##### HTTP 응답 처리
 
@@ -413,6 +420,8 @@ fun findAll(
 - 원시 `=` 문자를 포함한 Query Parameter 보존
 - 인코딩된 구분 문자 및 중복 Query Parameter 보존
 - 동일한 상속 메서드를 사용하는 서로 다른 Controller의 기대 Cursor 타입에 따른 응답 검증
+- 정상적으로 인코딩된 Query Parameter의 원시 표현 보존 및 발급된 다음 페이지 Link를 통한 후속 요청 정합성
+- MVC에 브리지 메서드가 등록된 엔드포인트에서 기대 Cursor 타입에 따른 응답 검증 및 다음 페이지 Link 생성
 
 ### 개발 범위 제외
 
