@@ -296,6 +296,8 @@ HandlerMethodArgumentResolver를 활용하여 HTTP 요청으로부터 CursorRequ
 
 ##### 처리 규칙
 
+- 페이지네이션 요청 파라미터인 size와 cursor는 URI Query Parameter로만 전달받는다.
+- Query Parameter 이외의 요청 데이터에 포함된 동명의 파라미터는 페이지네이션 요청 해석 대상에서 제외한다.
 - Annotation에 선언된 정책값을 기반으로 PageSizePolicy를 적용한다.
 - 요청 파라미터의 Cursor 토큰을 CursorCodec을 활용하여 지정된 Cursor 타입으로 복원한다.
 - 해석된 페이지 크기 및 Cursor 객체를 CursorRequest로 구성한다.
@@ -311,7 +313,7 @@ HandlerMethodArgumentResolver를 활용하여 HTTP 요청으로부터 CursorRequ
   | `cursor` | 유효한 토큰 | Cursor 객체로 복원 |
   | `cursor` | 빈 문자열 또는 유효하지 않은 토큰 | HTTP 400 |
 
-- 동일한 페이지네이션 요청 파라미터가 중복 전달된 경우 HTTP 400으로 처리한다.
+- 동일한 페이지네이션 Query Parameter가 중복 전달된 경우 HTTP 400으로 처리한다.
 - 도메인별 조회 조건과 Cursor 구성 속성의 도메인 유효성은 검증하지 않는다.
 
 #### CursorResponseBodyAdvice
@@ -381,6 +383,7 @@ fun findAll(
   - HTTP 응답 본문 처리 계약 누락
   - ModelAttribute Annotation이 선언된 엔드포인트
 - Generic 타입 파라미터를 선언한 Cursor 구현체 검출
+- 동일한 상속 메서드를 사용하는 서로 다른 Controller 간 기대 Cursor 타입의 독립적인 등록 및 조회
 
 ##### HTTP 요청 처리
 
@@ -388,8 +391,12 @@ fun findAll(
 - 유효한 페이지 크기 요청값 유지 및 상한 적용
 - Cursor 미지정 및 유효한 Cursor 토큰에 대한 요청 모델 구성
 - 유효하지 않은 페이지 크기 및 Cursor 요청에 대한 HTTP 400 응답
-- 중복 요청 파라미터에 대한 HTTP 400 응답
+- 중복 페이지네이션 Query Parameter에 대한 HTTP 400 응답
 - Int 범위를 벗어난 페이지 크기 요청에 대한 HTTP 400 응답
+- 인코딩된 이름의 페이지네이션 Query Parameter 해석 및 중복 검출
+- Form Body에만 존재하는 동명의 파라미터에 대한 비간섭
+- Query Parameter와 Form Body에 동명의 파라미터가 존재하는 경우 Query Parameter만 적용
+- 동일한 상속 메서드를 사용하는 서로 다른 Controller의 구체 Cursor 타입에 따른 토큰 복원
 
 ##### HTTP 응답 처리
 
@@ -405,6 +412,7 @@ fun findAll(
 - 인코딩된 이름의 cursor 파라미터 교체
 - 원시 `=` 문자를 포함한 Query Parameter 보존
 - 인코딩된 구분 문자 및 중복 Query Parameter 보존
+- 동일한 상속 메서드를 사용하는 서로 다른 Controller의 기대 Cursor 타입에 따른 응답 검증
 
 ### 개발 범위 제외
 
