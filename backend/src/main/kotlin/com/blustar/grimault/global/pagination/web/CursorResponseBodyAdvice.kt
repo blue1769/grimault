@@ -41,7 +41,7 @@ class CursorResponseBodyAdvice(
 
         body.nextCursor?.let { cursor ->
             val method = checkNotNull(returnType.method)
-            val expectedType = validator.getCursorType(method)
+            val expectedType = validator.getCursorType(returnType.containingClass, method)
 
             check(expectedType == cursor.javaClass) {
                 "Expected cursor type ${expectedType.name}, but got ${cursor.javaClass.name} from $method."

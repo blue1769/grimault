@@ -17,15 +17,23 @@ class PaginationContractValidator(
     private val handlerAdapter: RequestMappingHandlerAdapter,
 ) : SmartInitializingSingleton {
 
-    private val cursorTypes = mutableMapOf<Method, Class<out Cursor>>()
+    private data class EndpointKey(
+        val controllerType: Class<*>,
+        val method: Method,
+    )
+
+    private val cursorTypes = mutableMapOf<EndpointKey, Class<out Cursor>>()
 
     override fun afterSingletonsInstantiated() {
         handlerMapping.handlerMethods.values.forEach(::validate)
     }
 
-    fun getCursorType(method: Method): Class<out Cursor> {
-        return checkNotNull(cursorTypes[method]) {
-            "No cursor type registered for $method."
+    fun getCursorType(
+        controllerType: Class<*>,
+        method: Method,
+    ): Class<out Cursor> {
+        return checkNotNull(cursorTypes[EndpointKey(controllerType, method)]) {
+            "No cursor type registered for ${controllerType.name}: $method."
         }
     }
 
@@ -92,7 +100,8 @@ class PaginationContractValidator(
             "Generic Cursor types are not supported on $method."
         }
 
-        cursorTypes[method] = cursorType.asSubclass(Cursor::class.java)
+        cursorTypes[EndpointKey(handler.beanType, method)] =
+            cursorType.asSubclass(Cursor::class.java)
     }
 
 }

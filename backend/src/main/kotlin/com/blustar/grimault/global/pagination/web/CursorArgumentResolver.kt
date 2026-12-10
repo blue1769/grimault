@@ -2,12 +2,14 @@ package com.blustar.grimault.global.pagination.web
 
 import com.blustar.grimault.global.pagination.CursorCodec
 import com.blustar.grimault.global.pagination.PageSizePolicy
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.core.MethodParameter
 import org.springframework.web.bind.support.WebDataBinderFactory
 import org.springframework.web.context.request.NativeWebRequest
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.method.support.HandlerMethodArgumentResolver
 import org.springframework.web.method.support.ModelAndViewContainer
+import java.net.URLDecoder
 
 class CursorArgumentResolver(
     private val codec: CursorCodec,
@@ -27,11 +29,13 @@ class CursorArgumentResolver(
     ): CursorRequest<*> {
         val annotation = checkNotNull(parameter.getMethodAnnotation(CursorPaginated::class.java))
         val method = checkNotNull(parameter.method)
-        val cursorType = validator.getCursorType(method)
+        val cursorType = validator.getCursorType(parameter.containingClass, method)
         val policy = PageSizePolicy(annotation.defaultSize, annotation.maxSize)
 
-        val rawSize = getSingleParameter(webRequest, "size", parameter)
-        val rawCursor = getSingleParameter(webRequest, "cursor", parameter)
+        val request = checkNotNull(webRequest.getNativeRequest(HttpServletRequest::class.java))
+
+        val rawSize = getSingleQueryParameter(request.queryString, "size", parameter)
+        val rawCursor = getSingleQueryParameter(request.queryString, "cursor", parameter)
 
         val size = try {
             policy.resolve(rawSize?.toInt())
@@ -50,13 +54,37 @@ class CursorArgumentResolver(
         return CursorRequest(size, cursor)
     }
 
-    private fun getSingleParameter(
-        webRequest: NativeWebRequest,
+    private fun getSingleQueryParameter(
+        queryString: String?,
         name: String,
         parameter: MethodParameter,
     ): String? {
-        val values = webRequest.getParameterValues(name)
-            ?: return null
+        val values = queryString
+            ?.split('&')
+            .orEmpty()
+            .mapNotNull { entry ->
+                val decodedName = try {
+                    URLDecoder.decode(entry.substringBefore('='), Charsets.UTF_8)
+                } catch (_: IllegalArgumentException) {
+                    return@mapNotNull null
+                }
+
+                if (decodedName != name) {
+                    return@mapNotNull null
+                }
+
+                val rawValue = entry.substringAfter('=', "")
+
+                try {
+                    URLDecoder.decode(rawValue, Charsets.UTF_8)
+                } catch (exception: IllegalArgumentException) {
+                    throw MethodArgumentTypeMismatchException(rawValue, String::class.java, name, parameter, exception)
+                }
+            }
+
+        if (values.isEmpty()) {
+            return null
+        }
 
         if (values.size != 1) {
             throw MethodArgumentTypeMismatchException(values, String::class.java, name, parameter, null)
