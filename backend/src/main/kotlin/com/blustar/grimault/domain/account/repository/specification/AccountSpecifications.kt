@@ -12,11 +12,11 @@ object AccountSpecifications {
         }
 
     fun isActive(isActive: Boolean?): Specification<Account> =
-        Specification { root, _, criteriaBuilder ->
+        Specification { root, _, cb ->
             if (isActive == null) {
-                criteriaBuilder.conjunction()
+                cb.conjunction()
             } else {
-                criteriaBuilder.equal(
+                cb.equal(
                     root.get<Boolean>("isActive"),
                     isActive
                 )
@@ -24,9 +24,9 @@ object AccountSpecifications {
         }
 
     fun subtypesIn(subtypes: List<AccountSubtype>): Specification<Account> =
-        Specification { root, _, criteriaBuilder ->
+        Specification { root, _, cb ->
             if (subtypes.isEmpty()) {
-                criteriaBuilder.conjunction()
+                cb.conjunction()
             } else {
                 root.get<AccountSubtype>("subtype").`in`(subtypes)
             }

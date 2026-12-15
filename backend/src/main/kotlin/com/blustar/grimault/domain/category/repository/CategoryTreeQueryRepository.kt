@@ -20,8 +20,8 @@ class CategoryTreeQueryRepository(
         type: CategoryType?,
         selectableOnly: Boolean
     ): List<Pair<Category, CategoryItem?>> {
-        val criteriaBuilder = entityManager.criteriaBuilder
-        val query = criteriaBuilder.createTupleQuery()
+        val cb = entityManager.criteriaBuilder
+        val query = cb.createTupleQuery()
         val root = query.from(Category::class.java)
 
         val items = root.join<Category, CategoryItem>(
@@ -30,22 +30,22 @@ class CategoryTreeQueryRepository(
         )
 
         if (selectableOnly) {
-            items.on(criteriaBuilder.isTrue(items.get("isActive")))
+            items.on(cb.isTrue(items.get("isActive")))
         }
 
         val specification = Specification
             .where(CategorySpecifications.equalType(type))
             .and(CategorySpecifications.filterSelectable(selectableOnly))
 
-        val predicate = specification.toPredicate(root, query, criteriaBuilder)
+        val predicate = specification.toPredicate(root, query, cb)
 
-        query.select(criteriaBuilder.tuple(root, items))
+        query.select(cb.tuple(root, items))
             .where(predicate)
             .orderBy(
-                criteriaBuilder.asc(root.get<Int>("sortOrder")),
-                criteriaBuilder.asc(root.get<Int>("id")),
-                criteriaBuilder.asc(items.get<Int>("sortOrder")),
-                criteriaBuilder.asc(items.get<Int>("id")),
+                cb.asc(root.get<Int>("sortOrder")),
+                cb.asc(root.get<Int>("id")),
+                cb.asc(items.get<Int>("sortOrder")),
+                cb.asc(items.get<Int>("id")),
             )
 
         return entityManager.createQuery(query)

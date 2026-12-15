@@ -7,20 +7,20 @@ import org.springframework.data.jpa.domain.Specification
 object CategorySpecifications {
 
     fun equalType(type: CategoryType?): Specification<Category> =
-        Specification { root, _, criteriaBuilder ->
+        Specification { root, _, cb ->
             if (type == null) {
-                criteriaBuilder.conjunction()
+                cb.conjunction()
             } else {
-                criteriaBuilder.equal(root.get<Category>("type"), type)
+                cb.equal(root.get<Category>("type"), type)
             }
         }
 
     fun filterSelectable(selectableOnly: Boolean): Specification<Category> =
-        Specification { root, _, criteriaBuilder ->
+        Specification { root, _, cb ->
             if (selectableOnly) {
-                criteriaBuilder.isTrue(root.get("isActive"))
+                cb.isTrue(root.get("isActive"))
             } else {
-                criteriaBuilder.conjunction()
+                cb.conjunction()
             }
         }
 
