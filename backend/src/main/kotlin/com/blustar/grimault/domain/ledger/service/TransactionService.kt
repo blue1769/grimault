@@ -7,10 +7,14 @@ import com.blustar.grimault.domain.category.repository.CategoryItemRepository
 import com.blustar.grimault.domain.ledger.dto.*
 import com.blustar.grimault.domain.ledger.entity.*
 import com.blustar.grimault.domain.ledger.entity.TransactionType.*
+import com.blustar.grimault.domain.ledger.repository.TransactionQueryRepository
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode.*
 import com.blustar.grimault.global.error.GrimaultException
+import com.blustar.grimault.global.pagination.CursorSlice
+import com.blustar.grimault.global.pagination.CursorSliceFactory
 import org.openapitools.jackson.nullable.JsonNullable
+import org.springframework.data.domain.Sort
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,7 +26,35 @@ class TransactionService(
     private val accountRepository: AccountRepository,
     private val categoryItemRepository: CategoryItemRepository,
     private val transactionRepository: TransactionRepository,
+    private val transactionQueryRepository: TransactionQueryRepository,
 ) {
+
+    fun findAll(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        direction: Sort.Direction,
+        size: Int,
+        cursor: TransactionCursor?,
+    ): CursorSlice<TransactionResponse> {
+        if (startDate.isAfter(endDate)) {
+            throw GrimaultException(
+                INVALID_TRANSACTION_DATE_RANGE,
+                "Start date must not be after end date",
+            )
+        }
+
+        val transactions = transactionQueryRepository.findAll(
+            startDate = startDate,
+            endDate = endDate,
+            direction = direction,
+            size = size,
+            cursor = cursor,
+        )
+
+        return CursorSliceFactory
+            .create(transactions, size) { TransactionCursor(it.transactionDate, requireNotNull(it.id)) }
+            .map(TransactionMapper::toResponse)
+    }
 
     @Transactional
     fun create(body: CreateTransactionRequest): TransactionResponse {

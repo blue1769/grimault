@@ -18,6 +18,7 @@ import com.blustar.grimault.domain.ledger.entity.LedgerEntryType.*
 import com.blustar.grimault.domain.ledger.entity.Transaction
 import com.blustar.grimault.domain.ledger.entity.TransactionType
 import com.blustar.grimault.domain.ledger.entity.TransactionType.*
+import com.blustar.grimault.domain.ledger.repository.TransactionQueryRepository
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode
 import com.blustar.grimault.global.error.ErrorCode.*
@@ -43,7 +44,8 @@ class TransactionServiceUpdateTest {
     private val accountRepository = mockk<AccountRepository>()
     private val categoryItemRepository = mockk<CategoryItemRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository)
+    private val transactionQueryRepository = mockk<TransactionQueryRepository>()
+    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository, transactionQueryRepository)
     private val originalAmount = BigDecimal("48000.00")
     private val changedAmount = BigDecimal("47500.25")
     private val originalDate = LocalDate.parse("2026-01-07")

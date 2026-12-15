@@ -4,6 +4,7 @@ import com.blustar.grimault.domain.account.repository.AccountRepository
 import com.blustar.grimault.domain.category.repository.CategoryItemRepository
 import com.blustar.grimault.domain.ledger.entity.Transaction
 import com.blustar.grimault.domain.ledger.entity.TransactionType
+import com.blustar.grimault.domain.ledger.repository.TransactionQueryRepository
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode
 import com.blustar.grimault.global.error.GrimaultException
@@ -21,7 +22,8 @@ class TransactionServiceDeleteTest {
     private val accountRepository = mockk<AccountRepository>()
     private val categoryItemRepository = mockk<CategoryItemRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository)
+    private val transactionQueryRepository = mockk<TransactionQueryRepository>()
+    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository, transactionQueryRepository)
 
     // delete-transaction.md
     @Test

@@ -13,6 +13,7 @@ import com.blustar.grimault.domain.ledger.dto.IncomeReceiptRequest
 import com.blustar.grimault.domain.ledger.dto.RefundRequest
 import com.blustar.grimault.domain.ledger.dto.SpendingRequest
 import com.blustar.grimault.domain.ledger.entity.TransactionType
+import com.blustar.grimault.domain.ledger.repository.TransactionQueryRepository
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode.INVALID_TRANSACTION_CATEGORY
 import com.blustar.grimault.global.error.GrimaultException
@@ -31,7 +32,8 @@ class TransactionServiceInvalidCategoryTest {
     private val accountRepository = mockk<AccountRepository>()
     private val categoryItemRepository = mockk<CategoryItemRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository)
+    private val transactionQueryRepository = mockk<TransactionQueryRepository>()
+    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository, transactionQueryRepository)
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(

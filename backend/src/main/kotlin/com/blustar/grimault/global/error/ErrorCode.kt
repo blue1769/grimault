@@ -27,6 +27,8 @@ enum class ErrorCode(
     // Transaction
     INVALID_TRANSACTION_ACCOUNT(BAD_REQUEST, "Invalid transaction account"),
     INVALID_TRANSACTION_CATEGORY(BAD_REQUEST, "Invalid transaction category"),
+    INVALID_TRANSACTION_DATE_RANGE(BAD_REQUEST, "Invalid transaction date range"),
+    INVALID_TRANSACTION_SORT(BAD_REQUEST, "Invalid transaction sort direction"),
     INVALID_TRANSACTION_UPDATE(BAD_REQUEST, "Invalid transaction update request"),
     OPENING_BALANCE_DELETION_NOT_ALLOWED(BAD_REQUEST, "Opening balance transactions cannot be deleted"),
     OPENING_BALANCE_MODIFICATION_NOT_ALLOWED(BAD_REQUEST, "Opening balance transactions cannot be modified"),

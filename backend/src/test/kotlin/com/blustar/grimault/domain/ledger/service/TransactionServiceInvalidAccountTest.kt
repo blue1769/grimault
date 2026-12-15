@@ -14,6 +14,7 @@ import com.blustar.grimault.domain.ledger.dto.RefundRequest
 import com.blustar.grimault.domain.ledger.dto.SpendingRequest
 import com.blustar.grimault.domain.ledger.dto.TransferRequest
 import com.blustar.grimault.domain.ledger.entity.TransactionType
+import com.blustar.grimault.domain.ledger.repository.TransactionQueryRepository
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import com.blustar.grimault.global.error.ErrorCode.INVALID_TRANSACTION_ACCOUNT
 import com.blustar.grimault.global.error.GrimaultException
@@ -33,7 +34,8 @@ class TransactionServiceInvalidAccountTest {
     private val accountRepository = mockk<AccountRepository>()
     private val categoryItemRepository = mockk<CategoryItemRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository)
+    private val transactionQueryRepository = mockk<TransactionQueryRepository>()
+    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository, transactionQueryRepository)
 
     @ParameterizedTest(name = "{0}")
     @CsvSource("존재하지 않는 금융 계정, false", "비활성 BANK 계정, true")

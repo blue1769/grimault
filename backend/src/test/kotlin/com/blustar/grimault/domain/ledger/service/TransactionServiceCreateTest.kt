@@ -12,6 +12,7 @@ import com.blustar.grimault.domain.ledger.dto.*
 import com.blustar.grimault.domain.ledger.entity.LedgerEntryType
 import com.blustar.grimault.domain.ledger.entity.LedgerEntryType.*
 import com.blustar.grimault.domain.ledger.entity.Transaction
+import com.blustar.grimault.domain.ledger.repository.TransactionQueryRepository
 import com.blustar.grimault.domain.ledger.repository.TransactionRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -29,7 +30,8 @@ class TransactionServiceCreateTest {
     private val accountRepository = mockk<AccountRepository>()
     private val categoryItemRepository = mockk<CategoryItemRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository)
+    private val transactionQueryRepository = mockk<TransactionQueryRepository>()
+    private val service = TransactionService(accountRepository, categoryItemRepository, transactionRepository, transactionQueryRepository)
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("transactionCases")
