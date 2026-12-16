@@ -9,6 +9,7 @@ plugins {
 group = "com.blustar"
 version = "0.0.1-SNAPSHOT"
 
+extra["hibernate.version"] = "7.4.18.Final"
 extra["jackson-2-bom.version"] = "2.22.4"
 extra["jackson-bom.version"] = "3.1.8"
 extra["logback.version"] = "1.6.8"
