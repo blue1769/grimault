@@ -36,6 +36,8 @@ class TransactionController(
         @RequestParam(required = false) sort: String?,
         @RequestParam(required = false) types: List<String>?,
         @RequestParam(required = false) keyword: String?,
+        @RequestParam(required = false) accountId: Int?,
+        @RequestParam(required = false) categoryItemId: Int?,
         request: CursorRequest<TransactionCursor>,
     ): CursorSlice<TransactionResponse> {
         val direction = when (sort) {
@@ -54,6 +56,8 @@ class TransactionController(
             size = request.size,
             types = types,
             keyword = keyword,
+            accountId = accountId,
+            categoryItemId = categoryItemId,
             cursor = request.cursor,
         )
     }

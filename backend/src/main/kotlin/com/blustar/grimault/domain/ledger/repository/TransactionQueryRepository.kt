@@ -9,10 +9,7 @@ import com.blustar.grimault.domain.ledger.entity.Transaction
 import com.blustar.grimault.domain.ledger.entity.TransactionType
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
-import jakarta.persistence.criteria.CriteriaBuilder
-import jakarta.persistence.criteria.JoinType
-import jakarta.persistence.criteria.Predicate
-import jakarta.persistence.criteria.Root
+import jakarta.persistence.criteria.*
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
@@ -29,6 +26,8 @@ class TransactionQueryRepository(
         size: Int,
         types: List<TransactionType>,
         keyword: String?,
+        accountId: Int?,
+        categoryItemId: Int?,
         cursor: TransactionCursor?,
     ): List<Transaction> {
         val cb = entityManager.criteriaBuilder
@@ -48,6 +47,8 @@ class TransactionQueryRepository(
                 add(root.get<TransactionType>("type").`in`(types))
             }
 
+            accountPredicate(cb, query, root, accountId)?.let { add(it) }
+            categoryItemPredicate(cb, query, root, categoryItemId)?.let { add(it) }
             keywordPredicate(cb, root, keyword)?.let { add(it) }
             cursorPredicate(cb, root, cursor, direction)?.let { add(it) }
         }
@@ -74,6 +75,48 @@ class TransactionQueryRepository(
 
         val categoryItem = entries.fetch<LedgerEntry, CategoryItem>("categoryItem", JoinType.LEFT)
         categoryItem.fetch<CategoryItem, Category>("category", JoinType.LEFT)
+    }
+
+    private fun accountPredicate(
+        cb: CriteriaBuilder,
+        query: CriteriaQuery<*>,
+        root: Root<Transaction>,
+        accountId: Int?,
+    ): Predicate? {
+        if (accountId == null) return null
+
+        val subquery = query.subquery(Long::class.javaObjectType)
+        val entry = subquery.from(LedgerEntry::class.java)
+
+        subquery
+            .select(entry.get("id"))
+            .where(
+                cb.equal(entry.get<Transaction>("transaction"), root),
+                cb.equal(entry.get<Account>("account").get<Int>("id"), accountId),
+            )
+
+        return cb.exists(subquery)
+    }
+
+    private fun categoryItemPredicate(
+        cb: CriteriaBuilder,
+        query: CriteriaQuery<*>,
+        root: Root<Transaction>,
+        categoryItemId: Int?,
+    ): Predicate? {
+        if (categoryItemId == null) return null
+
+        val subquery = query.subquery(Long::class.javaObjectType)
+        val entry = subquery.from(LedgerEntry::class.java)
+
+        subquery
+            .select(entry.get("id"))
+            .where(
+                cb.equal(entry.get<Transaction>("transaction"), root),
+                cb.equal(entry.get<CategoryItem>("categoryItem").get<Int>("id"), categoryItemId),
+            )
+
+        return cb.exists(subquery)
     }
 
     private fun keywordPredicate(
@@ -123,7 +166,7 @@ class TransactionQueryRepository(
 
         return cb.or(
             dateComparison,
-            cb.and(cb.equal(date, cursor.date), idComparison)
+            cb.and(cb.equal(date, cursor.date), idComparison),
         )
     }
 

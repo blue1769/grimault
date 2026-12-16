@@ -36,6 +36,8 @@ class TransactionService(
         size: Int,
         types: List<String>?,
         keyword: String?,
+        accountId: Int?,
+        categoryItemId: Int?,
         cursor: TransactionCursor?,
     ): CursorSlice<TransactionResponse> {
         if (startDate.isAfter(endDate)) {
@@ -53,6 +55,8 @@ class TransactionService(
             size = size,
             types = parseTypes(types),
             keyword = keyword,
+            accountId = accountId,
+            categoryItemId = categoryItemId,
             cursor = cursor,
         )
 
