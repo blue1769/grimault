@@ -34,6 +34,7 @@ class TransactionService(
         endDate: LocalDate,
         direction: Sort.Direction,
         size: Int,
+        types: List<String>?,
         cursor: TransactionCursor?,
     ): CursorSlice<TransactionResponse> {
         if (startDate.isAfter(endDate)) {
@@ -49,6 +50,7 @@ class TransactionService(
             endDate = endDate,
             direction = direction,
             size = size,
+            types = parseTypes(types),
             cursor = cursor,
         )
 
@@ -132,6 +134,16 @@ class TransactionService(
         }
 
         transactionRepository.delete(transaction)
+    }
+
+    private fun parseTypes(strTypes: List<String>?): List<TransactionType> {
+        val types = strTypes?.map {
+            TransactionType.fromNameOrNull(it.trim())
+                ?: throw GrimaultException(INVALID_TRANSACTION_TYPE, "Invalid transaction type: $it")
+        }
+
+        return types
+            ?: emptyList()
     }
 
     private fun createSpending(body: SpendingRequest): Transaction {

@@ -874,7 +874,7 @@ DELETE /transactions/{id}
 | 필터 | 규칙 |
 | --- | --- |
 | 금융 계정 | 해당 계정이 참여한 거래. `TRANSFER`는 원계정 또는 목적계정 일치 시 포함 |
-| 거래 유형 | `SPENDING`, `INCOME_RECEIPT`, `TRANSFER`, `REFUND`, `OPENING_BALANCE` |
+| 거래 유형 | `SPENDING`, `INCOME_RECEIPT`, `TRANSFER`, `REFUND`, `OPENING_BALANCE` 중 하나 이상 선택 |
 | 손익 분류 | 해당 소분류를 참조하는 거래만 반환. 분류 없는 유형은 결과에서 제외 |
 | 통합 키워드 | 거래처·상세 내역·태그 중 하나라도 부분 일치 (`OR`), 대소문자 구분 없음 |
 
@@ -882,6 +882,9 @@ DELETE /transactions/{id}
 - 계정명·분류명은 키워드 검색 범위에 포함하지 않는다.
 - `paymentMethod`와 `isWaste`에 대한 독립 조회 필터는 제공하지 않는다.
 - 금융 계정 필터는 이체의 원계정·목적계정 표시 방향을 바꾸지 않는다.
+- 거래 유형은 쉼표로 구분하여 복수 지정할 수 있으며, 유형 간에는 OR 조건을 적용한다.
+- 거래 유형의 요청값은 대소문자를 구분하지 않으며, canonical value는 `UPPER_SNAKE_CASE`를 사용한다.
+- 지원하지 않는 거래 유형은 `400 Bad Request`로 처리한다.
 
 ### 8.5 카드 명세서 대사
 
@@ -905,7 +908,7 @@ GET /transactions/{id}
 | `startDate` | Date (`yyyy-MM-dd`) | Yes | - | 조회 시작일 (포함) |
 | `endDate` | Date (`yyyy-MM-dd`) | Yes | - | 조회 종료일 (포함) |
 | `accountId` | Integer | No | - | 금융 계정 필터 |
-| `type` | String (Enum) | No | - | 거래 유형 필터 |
+| `types` | String (Enum List, comma-separated) | No | - | 거래 유형 필터 |
 | `categoryItemId` | Integer | No | - | 손익 소분류 필터 |
 | `keyword` | String | No | - | 통합 키워드 검색 |
 | `sort` | String (`asc`, `desc`) | No | `asc` | 정렬 방향 |
@@ -945,7 +948,7 @@ GET /transactions/{id}
 요청 예시:
 
 ```http
-GET /transactions?startDate=2026-01-01&endDate=2026-12-31&accountId=3&sort=desc&size=250
+GET /transactions?startDate=2026-01-01&endDate=2026-12-31&accountId=3&types=SPENDING,REFUND&sort=desc&size=250
 ```
 
 응답 예시:
@@ -953,7 +956,7 @@ GET /transactions?startDate=2026-01-01&endDate=2026-12-31&accountId=3&sort=desc&
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
-Link: </transactions?startDate=2026-01-01&endDate=2026-12-31&accountId=3&sort=desc&size=250&cursor=eyJ...>; rel="next"
+Link: </transactions?startDate=2026-01-01&endDate=2026-12-31&accountId=3&types=SPENDING,REFUND&sort=desc&size=250&cursor=eyJ...>; rel="next"
 ```
 
 응답 본문은 §4의 `TransactionResponse` 배열을 사용한다.

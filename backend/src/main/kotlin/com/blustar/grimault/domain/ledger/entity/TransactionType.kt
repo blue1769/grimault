@@ -6,4 +6,11 @@ enum class TransactionType {
     TRANSFER,
     REFUND,
     OPENING_BALANCE,
+    ;
+
+    companion object {
+        fun fromNameOrNull(name: String): TransactionType? =
+            entries.firstOrNull { it.name.equals(name, true) }
+    }
+
 }

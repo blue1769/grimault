@@ -6,6 +6,7 @@ import com.blustar.grimault.domain.category.entity.CategoryItem
 import com.blustar.grimault.domain.ledger.dto.TransactionCursor
 import com.blustar.grimault.domain.ledger.entity.LedgerEntry
 import com.blustar.grimault.domain.ledger.entity.Transaction
+import com.blustar.grimault.domain.ledger.entity.TransactionType
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
 import jakarta.persistence.criteria.JoinType
@@ -24,6 +25,7 @@ class TransactionQueryRepository(
         endDate: LocalDate,
         direction: Sort.Direction,
         size: Int,
+        types: List<TransactionType>,
         cursor: TransactionCursor?,
     ): List<Transaction> {
         val cb = entityManager.criteriaBuilder
@@ -37,6 +39,10 @@ class TransactionQueryRepository(
         val ascending = direction.isAscending
 
         val predicates = mutableListOf(cb.between(date, startDate, endDate))
+
+        if (types.isNotEmpty()) {
+            predicates += root.get<TransactionType>("type").`in`(types)
+        }
 
         cursor?.let {
             val dateComparison = if (ascending) {
