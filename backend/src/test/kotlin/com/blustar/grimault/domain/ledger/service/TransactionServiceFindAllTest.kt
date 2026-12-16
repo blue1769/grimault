@@ -184,7 +184,7 @@ class TransactionServiceFindAllTest {
         assertNull(result.nextCursor)
     }
 
-    // find-transaction-invalid.md
+    // find-transactions-invalid.md
     @Test
     fun `시작일이 종료일보다 늦으면 조회할 수 없다`() {
         val exception = assertThrows(GrimaultException::class.java) {
