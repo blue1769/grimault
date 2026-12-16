@@ -29,6 +29,10 @@ spring:
       accept-float-as-int: false
       fail-on-unknown-properties: true
 
+  mvc:
+    format:
+      date: iso
+
 springdoc:
   api-docs:
     path: /api-docs
