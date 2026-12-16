@@ -35,6 +35,7 @@ class TransactionService(
         direction: Sort.Direction,
         size: Int,
         types: List<String>?,
+        keyword: String?,
         cursor: TransactionCursor?,
     ): CursorSlice<TransactionResponse> {
         if (startDate.isAfter(endDate)) {
@@ -51,6 +52,7 @@ class TransactionService(
             direction = direction,
             size = size,
             types = parseTypes(types),
+            keyword = keyword,
             cursor = cursor,
         )
 

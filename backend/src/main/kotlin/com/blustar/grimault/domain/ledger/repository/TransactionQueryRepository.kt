@@ -9,7 +9,9 @@ import com.blustar.grimault.domain.ledger.entity.Transaction
 import com.blustar.grimault.domain.ledger.entity.TransactionType
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
+import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.JoinType
+import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Repository
@@ -26,6 +28,7 @@ class TransactionQueryRepository(
         direction: Sort.Direction,
         size: Int,
         types: List<TransactionType>,
+        keyword: String?,
         cursor: TransactionCursor?,
     ): List<Transaction> {
         val cb = entityManager.criteriaBuilder
@@ -38,29 +41,15 @@ class TransactionQueryRepository(
         val id = root.get<Long>("id")
         val ascending = direction.isAscending
 
-        val predicates = mutableListOf(cb.between(date, startDate, endDate))
+        val predicates = buildList {
+            add(cb.between(date, startDate, endDate))
 
-        if (types.isNotEmpty()) {
-            predicates += root.get<TransactionType>("type").`in`(types)
-        }
-
-        cursor?.let {
-            val dateComparison = if (ascending) {
-                cb.greaterThan(date, it.date)
-            } else {
-                cb.lessThan(date, it.date)
+            if (types.isNotEmpty()) {
+                add(root.get<TransactionType>("type").`in`(types))
             }
 
-            val idComparison = if (ascending) {
-                cb.greaterThan(id, it.id)
-            } else {
-                cb.lessThan(id, it.id)
-            }
-
-            predicates += cb.or(
-                dateComparison,
-                cb.and(cb.equal(date, it.date), idComparison),
-            )
+            keywordPredicate(cb, root, keyword)?.let { add(it) }
+            cursorPredicate(cb, root, cursor, direction)?.let { add(it) }
         }
 
         val orders = if (ascending) {
@@ -85,6 +74,57 @@ class TransactionQueryRepository(
 
         val categoryItem = entries.fetch<LedgerEntry, CategoryItem>("categoryItem", JoinType.LEFT)
         categoryItem.fetch<CategoryItem, Category>("category", JoinType.LEFT)
+    }
+
+    private fun keywordPredicate(
+        cb: CriteriaBuilder,
+        root: Root<Transaction>,
+        keyword: String?,
+    ): Predicate? {
+        if (keyword.isNullOrBlank()) return null
+
+        val escaped = keyword.trim().lowercase()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+
+        val pattern = "%$escaped%"
+
+        return cb.or(
+            cb.like(cb.lower(root.get("merchant")), pattern, '\\'),
+            cb.like(cb.lower(root.get("description")), pattern, '\\'),
+            cb.like(cb.lower(root.get("tags")), pattern, '\\'),
+        )
+    }
+
+    private fun cursorPredicate(
+        cb: CriteriaBuilder,
+        root: Root<Transaction>,
+        cursor: TransactionCursor?,
+        direction: Sort.Direction,
+    ): Predicate? {
+        if (cursor == null) return null
+
+        val date = root.get<LocalDate>("transactionDate")
+        val id = root.get<Long>("id")
+        val ascending = direction.isAscending
+
+        val dateComparison = if (ascending) {
+            cb.greaterThan(date, cursor.date)
+        } else {
+            cb.lessThan(date, cursor.date)
+        }
+
+        val idComparison = if (ascending) {
+            cb.greaterThan(id, cursor.id)
+        } else {
+            cb.lessThan(id, cursor.id)
+        }
+
+        return cb.or(
+            dateComparison,
+            cb.and(cb.equal(date, cursor.date), idComparison)
+        )
     }
 
 }

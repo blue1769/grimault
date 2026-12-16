@@ -33,8 +33,9 @@ class TransactionController(
     fun findAll(
         @RequestParam startDate: LocalDate,
         @RequestParam endDate: LocalDate,
-        @RequestParam(required = false) types: List<String>?,
         @RequestParam(required = false) sort: String?,
+        @RequestParam(required = false) types: List<String>?,
+        @RequestParam(required = false) keyword: String?,
         request: CursorRequest<TransactionCursor>,
     ): CursorSlice<TransactionResponse> {
         val direction = when (sort) {
@@ -52,6 +53,7 @@ class TransactionController(
             direction = direction,
             size = request.size,
             types = types,
+            keyword = keyword,
             cursor = request.cursor,
         )
     }
