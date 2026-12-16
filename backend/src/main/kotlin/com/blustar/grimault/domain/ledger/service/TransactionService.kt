@@ -37,10 +37,11 @@ class TransactionService(
         cursor: TransactionCursor?,
     ): CursorSlice<TransactionResponse> {
         if (startDate.isAfter(endDate)) {
-            throw GrimaultException(
-                INVALID_TRANSACTION_DATE_RANGE,
-                "Start date must not be after end date",
-            )
+            throw GrimaultException(INVALID_TRANSACTION_DATE_RANGE, "Start date must not be after end date")
+        }
+
+        if (cursor != null && (cursor.id <= 0 || cursor.date !in startDate..endDate)) {
+            throw GrimaultException(INVALID_TRANSACTION_CURSOR, "Invalid transaction cursor")
         }
 
         val transactions = transactionQueryRepository.findAll(
