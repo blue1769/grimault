@@ -33,15 +33,15 @@ class TransactionController(
     fun findAll(
         @RequestParam startDate: LocalDate,
         @RequestParam endDate: LocalDate,
-        @RequestParam(defaultValue = "asc") sort: String,
+        @RequestParam(required = false) sort: String?,
         request: CursorRequest<TransactionCursor>,
     ): CursorSlice<TransactionResponse> {
         val direction = when (sort) {
-            "asc" -> Sort.Direction.ASC
+            "asc", null -> Sort.Direction.ASC
             "desc" -> Sort.Direction.DESC
             else -> throw GrimaultException(
                 ErrorCode.INVALID_TRANSACTION_SORT,
-                "Invalid transaction sort direction: $sort",
+                "Invalid transaction sort direction: '$sort'",
             )
         }
 
