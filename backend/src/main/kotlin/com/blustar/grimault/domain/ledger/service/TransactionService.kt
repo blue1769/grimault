@@ -143,13 +143,16 @@ class TransactionService(
     }
 
     private fun parseTypes(strTypes: List<String>?): List<TransactionType> {
-        val types = strTypes?.map {
+        if (strTypes == null) return emptyList()
+
+        if (strTypes.isEmpty()) {
+            throw GrimaultException(INVALID_TRANSACTION_TYPE, "Transaction types must not be empty")
+        }
+
+        return strTypes.map {
             TransactionType.fromNameOrNull(it.trim())
                 ?: throw GrimaultException(INVALID_TRANSACTION_TYPE, "Invalid transaction type: $it")
         }
-
-        return types
-            ?: emptyList()
     }
 
     private fun createSpending(body: SpendingRequest): Transaction {
