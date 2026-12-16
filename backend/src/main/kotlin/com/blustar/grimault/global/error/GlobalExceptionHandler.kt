@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.validation.FieldError
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
@@ -14,6 +15,14 @@ import tools.jackson.databind.exc.InvalidTypeIdException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    @ExceptionHandler(MissingServletRequestParameterException::class)
+    fun handleMissingServletRequestParameterException(error: MissingServletRequestParameterException): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.BAD_REQUEST
+        val body = ErrorResponse.of(status, "Missing required parameter: ${error.parameterName}")
+
+        return ResponseEntity(body, status)
+    }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
     fun handleMethodArgumentTypeMismatchException(error: MethodArgumentTypeMismatchException): ResponseEntity<ErrorResponse> {
@@ -59,6 +68,14 @@ class GlobalExceptionHandler {
         return ResponseEntity(body, status)
     }
 
+    @ExceptionHandler(GrimaultException::class)
+    fun handleGrimaultException(error: GrimaultException): ResponseEntity<ErrorResponse> {
+        val errorCode = error.errorCode
+        val body = ErrorResponse.of(errorCode, error.message)
+
+        return ResponseEntity(body, errorCode.status)
+    }
+
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleDataIntegrityViolationException(error: DataIntegrityViolationException): ResponseEntity<ErrorResponse> {
         val constraintViolation = generateSequence(error as Throwable?) { it.cause }
@@ -79,16 +96,8 @@ class GlobalExceptionHandler {
         return ResponseEntity(body, status)
     }
 
-    @ExceptionHandler(GrimaultException::class)
-    fun handleGrimaultException(error: GrimaultException): ResponseEntity<ErrorResponse> {
-        val errorCode = error.errorCode
-        val body = ErrorResponse.of(errorCode, error.message)
-
-        return ResponseEntity(body, errorCode.status)
-    }
-
     @ExceptionHandler(NotImplementedError::class)
-    fun handleNotImplementError(error: NotImplementedError): ResponseEntity<ErrorResponse> {
+    fun handleNotImplementedError(error: NotImplementedError): ResponseEntity<ErrorResponse> {
         val status = HttpStatus.NOT_IMPLEMENTED
         val body = ErrorResponse.of(status, error.message)
 
