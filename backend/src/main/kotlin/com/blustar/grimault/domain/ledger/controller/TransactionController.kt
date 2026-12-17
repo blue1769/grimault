@@ -62,6 +62,12 @@ class TransactionController(
         )
     }
 
+    @Operation(summary = "단일 금융 거래 조회")
+    @GetMapping("/{id}")
+    fun findById(@PathVariable id: Long): TransactionResponse {
+        return service.findById(id)
+    }
+
     @Operation(summary = "신규 금융 거래 작성")
     @PostMapping
     fun create(

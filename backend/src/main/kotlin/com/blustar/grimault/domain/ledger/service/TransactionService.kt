@@ -65,6 +65,13 @@ class TransactionService(
             .map(TransactionMapper::toResponse)
     }
 
+    fun findById(id: Long): TransactionResponse {
+        val transaction = transactionRepository.findByIdOrNull(id)
+            ?: throw GrimaultException(TRANSACTION_NOT_FOUND, "Transaction not found: $id")
+
+        return TransactionMapper.toResponse(transaction)
+    }
+
     @Transactional
     fun create(body: CreateTransactionRequest): TransactionResponse {
         val transaction = when (body) {
