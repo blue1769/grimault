@@ -1,6 +1,7 @@
 package com.blustar.grimault.domain.report.service
 
 import com.blustar.grimault.domain.ledger.entity.LedgerEntryType
+import com.blustar.grimault.domain.report.dto.AccountBalanceResponse
 import com.blustar.grimault.domain.report.dto.CategoryItemReportResponse
 import com.blustar.grimault.domain.report.dto.CategoryReportResponse
 import com.blustar.grimault.domain.report.dto.PeriodReportResponse
@@ -48,6 +49,18 @@ class ReportService(
         unit: ReportPeriodUnit,
     ): List<PeriodReportResponse> {
         return findByPeriod(LedgerEntryType.REVENUE, startDate, endDate, unit)
+    }
+
+    fun findAccountBalances(asOfDate: LocalDate): List<AccountBalanceResponse> {
+        return reportQueryRepository.findAccountBalances(asOfDate)
+            .map { row ->
+                AccountBalanceResponse(
+                    accountId = row.accountId,
+                    accountName = row.accountName,
+                    type = row.type,
+                    balance = row.balance,
+                )
+            }
     }
 
     private fun findByCategory(
