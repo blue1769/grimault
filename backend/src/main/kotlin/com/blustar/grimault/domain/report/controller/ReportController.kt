@@ -1,6 +1,8 @@
 package com.blustar.grimault.domain.report.controller
 
 import com.blustar.grimault.domain.report.dto.CategoryReportResponse
+import com.blustar.grimault.domain.report.dto.PeriodReportResponse
+import com.blustar.grimault.domain.report.entity.ReportPeriodUnit
 import com.blustar.grimault.domain.report.service.ReportService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -35,6 +37,26 @@ class ReportController(
         @RequestParam(required = false) categoryId: Int?,
     ): List<CategoryReportResponse> {
         return service.findIncomeByCategory(startDate, endDate, categoryId)
+    }
+
+    @Operation(summary = "기간별 지출 집계 조회")
+    @GetMapping("/expenses/by-period")
+    fun findExpensesByPeriod(
+        @RequestParam startDate: LocalDate,
+        @RequestParam endDate: LocalDate,
+        @RequestParam unit: ReportPeriodUnit,
+    ): List<PeriodReportResponse> {
+        return service.findExpensesByPeriod(startDate, endDate, unit)
+    }
+
+    @Operation(summary = "기간별 수입 집계 조회")
+    @GetMapping("/income/by-period")
+    fun findIncomeByPeriod(
+        @RequestParam startDate: LocalDate,
+        @RequestParam endDate: LocalDate,
+        @RequestParam unit: ReportPeriodUnit,
+    ): List<PeriodReportResponse> {
+        return service.findIncomeByPeriod(startDate, endDate, unit)
     }
 
 }
