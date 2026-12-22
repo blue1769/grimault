@@ -3,6 +3,7 @@ package com.blustar.grimault.domain.report.repository
 import com.blustar.grimault.domain.ledger.entity.LedgerEntry
 import com.blustar.grimault.domain.ledger.entity.LedgerEntryType
 import com.blustar.grimault.domain.report.entity.ReportPeriodUnit
+import com.blustar.grimault.domain.report.projection.AccountBalanceProjection
 import com.blustar.grimault.domain.report.projection.CategoryItemReportProjection
 import com.blustar.grimault.domain.report.projection.PeriodReportProjection
 import org.springframework.data.jpa.repository.Query
@@ -107,5 +108,30 @@ interface ReportQueryRepository : Repository<LedgerEntry, Long> {
         @Param("startDate") startDate: LocalDate,
         @Param("endDate") endDate: LocalDate,
     ): List<PeriodReportProjection>
+
+    @Query(
+        """
+        SELECT a.id AS accountId,
+               a.name AS accountName,
+               a.type AS type,
+               coalesce(SUM(b.amount), 0) AS balance
+        FROM Account a
+        LEFT JOIN (
+            SELECT e.account.id AS accountId,
+                   t.transactionDate AS transactionDate,
+                   e.amount AS amount
+            FROM LedgerEntry e
+            JOIN e.transaction t
+        ) b ON b.accountId = a.id
+           AND b.transactionDate BETWEEN a.openingDate AND :asOfDate
+        WHERE a.type IN (ASSET, LIABILITY)
+          AND a.openingDate <= :asOfDate
+        GROUP BY a.id, a.name, a.type
+        ORDER BY a.name ASC, a.id ASC
+        """
+    )
+    fun findAccountBalances(
+        @Param("asOfDate") asOfDate: LocalDate,
+    ): List<AccountBalanceProjection>
 
 }
