@@ -3,6 +3,8 @@ package com.blustar.grimault.domain.report.service
 import com.blustar.grimault.domain.ledger.entity.LedgerEntryType
 import com.blustar.grimault.domain.report.dto.CategoryItemReportResponse
 import com.blustar.grimault.domain.report.dto.CategoryReportResponse
+import com.blustar.grimault.domain.report.dto.PeriodReportResponse
+import com.blustar.grimault.domain.report.entity.ReportPeriodUnit
 import com.blustar.grimault.domain.report.repository.ReportQueryRepository
 import com.blustar.grimault.global.error.ErrorCode.INVALID_TRANSACTION_DATE_RANGE
 import com.blustar.grimault.global.error.GrimaultException
@@ -32,6 +34,22 @@ class ReportService(
         return findByCategory(LedgerEntryType.REVENUE, startDate, endDate, categoryId)
     }
 
+    fun findExpensesByPeriod(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        unit: ReportPeriodUnit,
+    ): List<PeriodReportResponse> {
+        return findByPeriod(LedgerEntryType.EXPENSE, startDate, endDate, unit)
+    }
+
+    fun findIncomeByPeriod(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        unit: ReportPeriodUnit,
+    ): List<PeriodReportResponse> {
+        return findByPeriod(LedgerEntryType.REVENUE, startDate, endDate, unit)
+    }
+
     private fun findByCategory(
         entryType: LedgerEntryType,
         startDate: LocalDate,
@@ -58,6 +76,25 @@ class ReportService(
                     categoryName = rows.first().categoryName,
                     amount = items.sumOf { it.amount },
                     items = items,
+                )
+            }
+    }
+
+    private fun findByPeriod(
+        entryType: LedgerEntryType,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        unit: ReportPeriodUnit,
+    ): List<PeriodReportResponse> {
+        if (startDate.isAfter(endDate)) {
+            throw GrimaultException(INVALID_TRANSACTION_DATE_RANGE, "Start date must not be after end date")
+        }
+
+        return reportQueryRepository.findByPeriod(entryType, startDate, endDate, unit)
+            .map { row ->
+                PeriodReportResponse(
+                    period = row.period,
+                    amount = row.amount,
                 )
             }
     }
