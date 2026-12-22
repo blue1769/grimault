@@ -1,5 +1,6 @@
 package com.blustar.grimault.domain.report.controller
 
+import com.blustar.grimault.domain.report.dto.AccountBalanceResponse
 import com.blustar.grimault.domain.report.dto.CategoryReportResponse
 import com.blustar.grimault.domain.report.dto.PeriodReportResponse
 import com.blustar.grimault.domain.report.entity.ReportPeriodUnit
@@ -57,6 +58,14 @@ class ReportController(
         @RequestParam unit: ReportPeriodUnit,
     ): List<PeriodReportResponse> {
         return service.findIncomeByPeriod(startDate, endDate, unit)
+    }
+
+    @Operation(summary = "계정별 누적 잔액 조회")
+    @GetMapping("/account-balances")
+    fun findAccountBalances(
+        @RequestParam asOfDate: LocalDate,
+    ): List<AccountBalanceResponse> {
+        return service.findAccountBalances(asOfDate)
     }
 
 }
