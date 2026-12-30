@@ -55,9 +55,11 @@
 - [백엔드 아키텍처 및 패키지 전략](docs/backend-package-strategy.md)
 - [Cursor 기반 페이지네이션 설계](docs/cursor-pagination-design.md)
 - [Cursor 기반 페이지네이션 사용 가이드](docs/cursor-pagination-usage.md)
+- [인증 시스템 도입 및 설계 기준](docs/authentication-design.md)
 - [Account API 기능 명세](docs/api-specifications/account-api-specification.md)
 - [Category API 기능 명세](docs/api-specifications/category-api-specification.md)
 - [Ledger API 기능 명세](docs/api-specifications/ledger-api-specification.md)
+- [Authentication API 기능 명세](docs/api-specifications/authentication-api-specification.md)
 
 ## 테스트 전략
 - [백엔드 단위 테스트 작성 규약](docs/backend-unit-test-convention.md)
